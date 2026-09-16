@@ -186,7 +186,7 @@ export const allProducts = [
   },
   {
     "sku": "SG-11",
-    "name": "Surfer Full-Zip Hooded Sweatshirt - Black",
+    "name": "Surfer Full-Zip Hooded Sweatshirt",
     "category": "Sweaters",
     "sizes": "XS - 4XL",
     "badge": "",
@@ -238,7 +238,7 @@ export const allProducts = [
   },
   {
     "sku": "SG-14",
-    "name": "Flexfit Embroidered Cap - Black",
+    "name": "Flexfit Embroidered Cap",
     "category": "Headwear",
     "sizes": "One Size",
     "badge": "",
@@ -435,9 +435,10 @@ export const allProducts = [
       "#454545"
     ],
     "price": 60,
-    "img": "/skus/K121-black.jpg",
+    "img": "/portals/K121-ws.png",
     "imgs": [
-      "/skus/K121-black.jpg"
+      "/portals/K121-ws.png",
+      "/portals/K121-carbonheather-ws.png"
     ],
     "material": "10.5 oz midweight 50% cotton / 50% polyester blend",
     "details": "Three-piece hood with drawcord, rib-knit cuffs and waist, front handwarmer pocket, triple-stitched seams, Carhartt patch, #K121"

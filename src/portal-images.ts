@@ -47,6 +47,7 @@ export const PORTAL_SKU_IMAGES: Record<string, Record<string, PortalImageOverrid
     "SG-22": { img: "/portals/16398-as.png", imgs: ["/portals/16398-as.png"] },
     "SG-23": { img: "/portals/viceball-as.jpg", imgs: ["/portals/viceball-as.jpg"] },
     "SG-24": { img: "/portals/106673-as.webp", imgs: ["/portals/106673-as.webp"] },
+    "SG-25": { img: "/portals/K121-as.png", imgs: ["/portals/K121-as.png", "/portals/K121-carbonheather-as.png"] },
   },
   portal2: {
     "SG-1": { img: "/portals/g2000-cf.jpg", imgs: ["/portals/g2000-cf.jpg", "/portals/g2000-navy-cf.png", "/portals/g2000-sportgrey-cf.png", "/portals/g2000-red-cf.png"] },
@@ -72,6 +73,7 @@ export const PORTAL_SKU_IMAGES: Record<string, Record<string, PortalImageOverrid
     "SG-21": { img: "/portals/88193-cf.jpg", imgs: ["/portals/88193-cf.jpg", "/portals/88193-charcoal-cf.png"] },
     "SG-22": { img: "/portals/16398-cf.png", imgs: ["/portals/16398-cf.png"] },
     "SG-24": { img: "/portals/106673-cf.webp", imgs: ["/portals/106673-cf.webp"] },
+    "SG-25": { img: "/portals/K121-cf.png", imgs: ["/portals/K121-cf.png", "/portals/K121-carbonheather-cf.png"] },
   },
   portal3: {
     "SG-1": { img: "/portals/g2000-ws.jpg", imgs: ["/portals/g2000-ws.jpg", "/portals/g2000-navy-ws.png", "/portals/g2000-sportgrey-ws.png", "/portals/g2000-red-ws.png"] },
@@ -98,6 +100,7 @@ export const PORTAL_SKU_IMAGES: Record<string, Record<string, PortalImageOverrid
     "SG-22": { img: "/portals/16398-ws.png", imgs: ["/portals/16398-ws.png"] },
     "SG-23": { img: "/portals/viceball-ws.jpg", imgs: ["/portals/viceball-ws.jpg"] },
     "SG-24": { img: "/portals/106673-ws.webp", imgs: ["/portals/106673-ws.webp"] },
+    "SG-25": { img: "/portals/K121-ws.png", imgs: ["/portals/K121-ws.png", "/portals/K121-carbonheather-ws.png"] },
   },
   portal4: {
     "SG-1": { img: "/portals/g2000-ps.jpg", imgs: ["/portals/g2000-ps.jpg", "/portals/g2000-navy-ps.png", "/portals/g2000-sportgrey-ps.png", "/portals/g2000-red-ps.png"] },
@@ -124,6 +127,7 @@ export const PORTAL_SKU_IMAGES: Record<string, Record<string, PortalImageOverrid
     "SG-22": { img: "/portals/16398-ps.png", imgs: ["/portals/16398-ps.png"] },
     "SG-23": { img: "/portals/viceball-ps.jpg", imgs: ["/portals/viceball-ps.jpg"] },
     "SG-24": { img: "/portals/106673-ps.webp", imgs: ["/portals/106673-ps.webp"] },
+    "SG-25": { img: "/portals/K121-ps.png", imgs: ["/portals/K121-ps.png", "/portals/K121-carbonheather-ps.png"] },
   },
 };
 
