@@ -4,7 +4,7 @@ import { LocaleContext, t } from "../../i18n";
 import { categoryLabel, colorName } from "../../routes/apparel/products";
 import { portalProducts } from "../../portal-images";
 import type { Product } from "../../routes/apparel/products";
-import { sizeGroups, cardSizeGroups, sortColorsWhiteLast } from "../../routes/apparel/utils";
+import { sizeGroups, cardSizeGroups, sortColorsWhiteLast, isHiddenSku } from "../../routes/apparel/utils";
 import { LoginTypeContext, stickyTop } from "../../routes/layout";
 import { ProductImage } from "../product-image/product-image";
 
@@ -19,7 +19,9 @@ const VIEW_MODES: { key: number | "list"; label: string; icon: string }[] = [
 // Tabs for the sg catalog — must match the category values the synergygroup
 // products actually use (see scripts/seed-synergygroup.ts), otherwise a tab
 // filters to an empty list. Add "SWAG" etc. back here when such products exist.
-export const CLOTHING_CATEGORIES = ["All", "T-Shirts", "Polos", "Jackets", "Sweaters", "Headwear", "Safety", "Accessories"];
+// "Accessories" was dropped: its only product (SG-23 Vice golf balls) is hidden,
+// so the tab would render empty. Re-add it if an accessory SKU ships again.
+export const CLOTHING_CATEGORIES = ["All", "T-Shirts", "Polos", "Jackets", "Sweaters", "Headwear", "Safety"];
 
 // Safety catalog: every MNFR-* item plus a small allowlist of standard SKUs,
 // minus a deny list for FR items we don't carry yet.
@@ -389,7 +391,8 @@ export const ProductCatalog = component$<{ class?: string }>(({ "class": cls }) 
 
   const baseProducts = useComputed$(() => {
     // Same SKUs for every portal — only the images differ, resolved per portal.
-    const src = portalProducts(loginType.value);
+    // Hidden SKUs (e.g. the Vice golf balls) stay in the DB but never list here.
+    const src = portalProducts(loginType.value).filter((p) => !isHiddenSku(p.sku));
     if (isTech.value) return src.filter((p) => p.category === "Work Wear");
     if (isSafety.value) {
       const rank = (sku: string) => {

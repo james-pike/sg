@@ -7,7 +7,7 @@ import { allProducts, colorName, categoryLabel } from "../products";
 import { TALL_PRICE } from "../../../lib/pricing";
 import { portalizeProduct } from "../../../portal-images";
 import { CLOTHING_CATEGORIES, SAFETY_CATEGORIES } from "../../../components/product-catalog/product-catalog";
-import { expandSizes, sizeGroups, sortColorsWhiteLast } from "../utils";
+import { expandSizes, sizeGroups, sortColorsWhiteLast, isHiddenSku } from "../utils";
 import { LoginTypeContext, useAuthCheck } from "../../layout";
 import { portalBrand } from "../../../portals";
 import { ProductImage } from "../../../components/product-image/product-image";
@@ -27,8 +27,11 @@ export default component$(() => {
   // product UI state (image index, size/colour) on each sku change.
   const product = useComputed$(() => {
     const p = allProducts.find((p) => p.sku === loc.params.sku);
+    // Hidden SKUs stay in the DB but read as "not found" on the direct page,
+    // so the Vice golf balls can't be reached or bought via a stale link.
+    if (!p || isHiddenSku(p.sku)) return null;
     // Swap in this portal's image(s) for the SKU (same product otherwise).
-    return p ? portalizeProduct(p, loginType.value) : null;
+    return portalizeProduct(p, loginType.value);
   });
 
   const imgIndex = useSignal(0);
@@ -603,7 +606,7 @@ export default component$(() => {
           safety: dropAll(SAFETY_CATEGORIES),
         };
         const visible = visibleByLogin[loginType.value] || visibleByLogin.clothing;
-        const sameCategory = allProducts.filter((r) => r.sku !== p.sku && r.sku !== "CAR-12" && r.category === p.category).slice(0, 8);
+        const sameCategory = allProducts.filter((r) => r.sku !== p.sku && r.sku !== "CAR-12" && !isHiddenSku(r.sku) && r.category === p.category).slice(0, 8);
         // Show a same-category run only when the product's category is a catalog
         // tab AND it actually has siblings — otherwise fall back to a broad "More
         // Apparel" list. (A lone-category product, e.g. the only Sweater, would
@@ -611,7 +614,7 @@ export default component$(() => {
         const inVisible = visible.includes(p.category) && sameCategory.length > 0;
         const related = (inVisible
           ? sameCategory
-          : allProducts.filter((r) => r.sku !== p.sku && r.sku !== "CAR-12" && visible.includes(r.category)).slice(0, 8)
+          : allProducts.filter((r) => r.sku !== p.sku && r.sku !== "CAR-12" && !isHiddenSku(r.sku) && visible.includes(r.category)).slice(0, 8)
         ).map((r) => portalizeProduct(r, loginType.value));
         const headingSuffix = inVisible ? catLabel : t("nav.apparel", locale.value);
         return (

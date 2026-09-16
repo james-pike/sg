@@ -1,5 +1,11 @@
 // Utility functions that won't be overwritten by auto-generation
 
+// SKUs kept in the database (so orders/pricing still resolve) but hidden from
+// the storefront lineup — catalog cards, nav drawer and product detail page.
+// SG-23 = Vice Pro Plus Golf Balls, pulled from the lineup for now.
+export const HIDDEN_SKUS = new Set(["SG-23"]);
+export const isHiddenSku = (sku: string) => HIDDEN_SKUS.has(sku);
+
 const BLACK_HEXES = new Set(["#1a1a18", "#000000", "#000", "#111111", "#0a0a0a"]);
 
 // Black is always first and white (#ffffff) always last; every other swatch

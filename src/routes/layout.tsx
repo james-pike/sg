@@ -16,6 +16,7 @@ import { createClient } from "@libsql/client";
 import { LocaleContext, t } from "../i18n";
 import type { Locale } from "../i18n";
 import { allProducts, colorName, categoryLabel } from "./apparel/products";
+import { isHiddenSku } from "./apparel/utils";
 import { CLOTHING_CATEGORIES, CATEGORY_ICONS } from "../components/product-catalog/product-catalog";
 import { PORTALS, PORTAL_IDS, getPortal } from "../portals";
 import { portalizeProduct } from "../portal-images";
@@ -1434,7 +1435,7 @@ export default component$(() => {
                   <Accordion.Root class="nav-drawer__accordion" collapsible>
                     {NAV_CATS.map((c) => {
                       const items = allProducts
-                        .filter((p) => catMatches(p.category, c.cat))
+                        .filter((p) => !isHiddenSku(p.sku) && catMatches(p.category, c.cat))
                         .map((p) => portalizeProduct(p, loginType.value));
                       return (
                         <Accordion.Item key={c.cat} value={c.cat} class="nav-drawer__cat">

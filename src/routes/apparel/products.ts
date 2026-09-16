@@ -12,6 +12,7 @@ export const allProducts = [
     "colors": [
       "#1a1a18",
       "#1f2a44",
+      "#9a9c9e",
       "#b02b2c"
     ],
     "price": 8,
@@ -127,8 +128,7 @@ export const allProducts = [
     "price": 50,
     "img": "/88194-as.png",
     "imgs": [
-      "/88194-as.png",
-      "/88194-charcoal-as.png"
+      "/88194-as.png"
     ],
     "material": "55/45 cotton/polyester twill",
     "details": "Button-down collar, Adjustable cuffs, Left-chest pocket, Durable flat-felled side and underarm seams, Back yoke with box pleat, UPF 40+ protection, #88194"
@@ -197,8 +197,7 @@ export const allProducts = [
     "price": 41,
     "img": "/portals/L00555-ps.webp",
     "imgs": [
-      "/portals/L00555-ps.webp",
-      "/portals/L00555-charcoal-ps.png"
+      "/portals/L00555-ps.webp"
     ],
     "material": "70% ring-spun combed cotton / 30% polyester fleece",
     "details": "100% ring-spun combed cotton, Self-fabric lined hood with drawcord, Rib-knit cuff and hem, Kangaroo pocket, YKK zipper, Tear-away label, #L00555"
@@ -247,7 +246,7 @@ export const allProducts = [
       "#1a1a18",
       "#5d5e62"
     ],
-    "price": 23.5,
+    "price": 24,
     "img": "/portals/i8502-cf.webp",
     "imgs": [
       "/portals/i8502-cf.webp",
@@ -371,8 +370,7 @@ export const allProducts = [
     "price": 55,
     "img": "/portals/88193-as.jpg",
     "imgs": [
-      "/portals/88193-as.jpg",
-      "/portals/88193-charcoal-as.png"
+      "/portals/88193-as.jpg"
     ],
     "material": "55/45 cotton/polyester twill, 7.3 oz/L yd (CA)",
     "details": "Button-down collar, Adjustable cuffs, Left-chest pocket, Durable flat-felled side and underarm seams, Back yoke with box pleat, UPF 40+ protection, #88193"
