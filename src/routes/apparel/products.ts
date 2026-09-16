@@ -426,7 +426,7 @@ export const allProducts = [
   },
   {
     "sku": "SG-25",
-    "name": "Carhartt Pullover Hoodie",
+    "name": "Carhartt Marquette Pullover Hoodie",
     "category": "Jackets",
     "sizes": "S - 4XL",
     "badge": "",
