@@ -66,6 +66,7 @@ const COLOR_NAMES: Record<string, string> = {
   "#C97B0C": "Royal", "#b8b8b8": "Grey Heather", "#7dd3fc": "Light Blue",
   "#6b8bb0": "Solace Blue", "#8a5d3b": "Carhartt Brown",
   "#6e6e6e": "Grey", "#ff6600": "Safety Orange",
+  "#454545": "Carbon Heather",
 };
 const colorName = (hex: string) => COLOR_NAMES[hex] || hex;
 

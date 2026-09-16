@@ -15,7 +15,7 @@ export const allProducts = [
       "#9a9c9e",
       "#b02b2c"
     ],
-    "price": 8,
+    "price": 12.5,
     "img": "/sku/tshirt.png",
     "imgs": [
       "/sku/tshirt.png"
@@ -423,6 +423,24 @@ export const allProducts = [
     ],
     "material": "",
     "details": "Box of 12 custom-printed Vice Pro Plus golf balls"
+  },
+  {
+    "sku": "SG-25",
+    "name": "Carhartt Pullover Hoodie",
+    "category": "Jackets",
+    "sizes": "S - 4XL",
+    "badge": "",
+    "colors": [
+      "#1a1a18",
+      "#454545"
+    ],
+    "price": 60,
+    "img": "/skus/K121-black.jpg",
+    "imgs": [
+      "/skus/K121-black.jpg"
+    ],
+    "material": "10.5 oz midweight 50% cotton / 50% polyester blend",
+    "details": "Three-piece hood with drawcord, rib-knit cuffs and waist, front handwarmer pocket, triple-stitched seams, Carhartt patch, #K121"
   }
 ];
 
@@ -446,6 +464,7 @@ const colorNames: Record<string, Record<string, string>> = {
   "#53565a": { en: "Charcoal", fr: "Charbon" },
   "#5d5e62": { en: "Graphite", fr: "Graphite" },
   "#464648": { en: "Charcoal Heather", fr: "Charbon chiné" },
+  "#454545": { en: "Carbon Heather", fr: "Carbone chiné" },
   "#b02b2c": { en: "Red", fr: "Rouge" },
   "#2c3e50": { en: "Navy", fr: "Marine" },
   "#6e6e6e": { en: "Grey", fr: "Gris" },
