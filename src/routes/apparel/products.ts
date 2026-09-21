@@ -51,7 +51,8 @@ export const allProducts = [
     "colors": [
       "#1a1a18",
       "#1f2a44",
-      "#b02b2c"
+      "#b02b2c",
+      "#9a9c9e"
     ],
     "price": 15,
     "img": "/2400.jpg",
@@ -70,7 +71,8 @@ export const allProducts = [
     "colors": [
       "#1a1a18",
       "#393e5d",
-      "#c90a29"
+      "#c90a29",
+      "#9a9c9e"
     ],
     "price": 60,
     "img": "/portals/1370399-as.jpg",
@@ -123,7 +125,9 @@ export const allProducts = [
     "badge": "",
     "colors": [
       "#1a1a18",
-      "#53565a"
+      "#53565a",
+      "#1f2a44",
+      "#ffffff"
     ],
     "price": 50,
     "img": "/88194-as.png",
@@ -140,7 +144,10 @@ export const allProducts = [
     "sizes": "XS - 4XL",
     "badge": "",
     "colors": [
-      "#1a1a18"
+      "#1a1a18",
+      "#9a9c9e",
+      "#1f2a44",
+      "#b02b2c"
     ],
     "price": 30,
     "img": "/pullovermodel.png",
@@ -157,7 +164,10 @@ export const allProducts = [
     "sizes": "S - 6XL",
     "badge": "",
     "colors": [
-      "#1a1a18"
+      "#1a1a18",
+      "#53565a",
+      "#1f2a44",
+      "#b02b2c"
     ],
     "price": 50,
     "img": "/portals/122307-ps.png",
@@ -174,7 +184,10 @@ export const allProducts = [
     "sizes": "XS - 4XL",
     "badge": "",
     "colors": [
-      "#1a1a18"
+      "#1a1a18",
+      "#9a9c9e",
+      "#1f2a44",
+      "#b02b2c"
     ],
     "price": 35,
     "img": "/portals/L00545-ps.webp",
@@ -192,7 +205,9 @@ export const allProducts = [
     "badge": "",
     "colors": [
       "#1a1a18",
-      "#53565a"
+      "#53565a",
+      "#1f2a44",
+      "#b02b2c"
     ],
     "price": 41,
     "img": "/portals/L00555-ps.webp",
@@ -244,7 +259,8 @@ export const allProducts = [
     "badge": "",
     "colors": [
       "#1a1a18",
-      "#5d5e62"
+      "#5d5e62",
+      "#1f2a44"
     ],
     "price": 24,
     "img": "/portals/i8502-cf.webp",
@@ -262,7 +278,9 @@ export const allProducts = [
     "sizes": "One Size",
     "badge": "",
     "colors": [
-      "#1a1a18"
+      "#1a1a18",
+      "#53565a",
+      "#1f2a44"
     ],
     "price": 25,
     "img": "/portals/6110NU-as.jpg",
@@ -279,7 +297,9 @@ export const allProducts = [
     "sizes": "S - 5XL",
     "badge": "",
     "colors": [
-      "#1a1a18"
+      "#1a1a18",
+      "#53565a",
+      "#1f2a44"
     ],
     "price": 47,
     "img": "/portals/M585-as.jpg",
@@ -296,7 +316,9 @@ export const allProducts = [
     "sizes": "S - 5XL",
     "badge": "",
     "colors": [
-      "#1a1a18"
+      "#1a1a18",
+      "#53565a",
+      "#1f2a44"
     ],
     "price": 50,
     "img": "/portals/M585L-as.jpg",
@@ -313,7 +335,9 @@ export const allProducts = [
     "sizes": "One Size",
     "badge": "",
     "colors": [
-      "#1a1a18"
+      "#1a1a18",
+      "#9a9c9e",
+      "#1f2a44"
     ],
     "price": 13,
     "img": "/portals/56795-as.jpg",
@@ -330,7 +354,11 @@ export const allProducts = [
     "sizes": "S - 5XL",
     "badge": "",
     "colors": [
-      "#1a1a18"
+      "#1a1a18",
+      "#9a9c9e",
+      "#1f2a44",
+      "#b02b2c",
+      "#ffffff"
     ],
     "price": 18,
     "img": "/portals/g8800-as.jpg",
@@ -365,7 +393,9 @@ export const allProducts = [
     "badge": "",
     "colors": [
       "#1a1a18",
-      "#53565a"
+      "#53565a",
+      "#1f2a44",
+      "#ffffff"
     ],
     "price": 55,
     "img": "/portals/88193-as.jpg",
@@ -379,10 +409,14 @@ export const allProducts = [
     "sku": "SG-22",
     "name": "Trimark Dade Short Sleeve Polo",
     "category": "Polos",
-    "sizes": "S - 4XL",
+    "sizes": "S - 5XL",
     "badge": "",
     "colors": [
-      "#1a1a18"
+      "#1a1a18",
+      "#9a9c9e",
+      "#1f2a44",
+      "#b02b2c",
+      "#ffffff"
     ],
     "price": 25,
     "img": "/portals/16398-as.png",

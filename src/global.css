@@ -1879,6 +1879,7 @@ body:has(.nav-drawer-overlay) .site-header .hamburger-btn { pointer-events: auto
   background: #3f507c;
   color: rgba(255,255,255,0.7);
   padding: 2rem 1rem 1.5rem;
+  margin-bottom: 1.25rem;
   flex-shrink: 0;
   /* Centre the logo + info/policy vertically in the blue space (stays centred
      even when a short page stretches the footer taller). */
@@ -3904,6 +3905,11 @@ body:has(.nav-drawer-overlay) .site-header .hamburger-btn { pointer-events: auto
    to each edge before wrapping. */
 @media (max-width: 600px) {
   .site-footer { padding-left: 0.6rem; padding-right: 0.6rem; }
+  /* Mobile: drop the language toggle from the footer (kept on tablet/desktop);
+     with it gone, centre the remaining privacy link and the contact email. */
+  .site-footer__legal-row .locale-btn--footer { display: none; }
+  .site-footer__legal-row { justify-content: center; }
+  .site-footer__contact--inline { justify-content: center; width: 100%; }
 }
 /* Tablet only: a grid — logo top-left, email top-right (in line with the logo),
    the language toggle stacked directly beneath the email, and the links
@@ -3964,8 +3970,13 @@ body:has(.nav-drawer-overlay) .site-header .hamburger-btn { pointer-events: auto
 /* Desktop: lay the footer out horizontally — brand on the left, links / contact
    spread across the row; the Privacy Policy link sits under the email. */
 @media (min-width: 1025px) {
-  .site-footer__inner { flex-direction: row; align-items: center; }
+  /* 3-column grid so the email is truly centred regardless of the logo / privacy
+     widths on either side (space-between left it off-centre). */
+  .site-footer__inner { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
   .site-footer__col { display: contents; }
+  .site-footer__brand { grid-column: 1; justify-self: start; }
+  .site-footer__contact--inline { grid-column: 2; justify-self: center; }
+  .site-footer__legal-row { grid-column: 3; justify-self: end; }
   .site-footer__links a { font-size: 0.95rem; }
   .site-footer__contact-block { align-items: flex-end; }
   /* The inline privacy link is hidden here (it's under the email), so drop the

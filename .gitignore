@@ -42,3 +42,4 @@ lerna-debug.log*
 .yarn/*
 !.yarn/releases
 public/portals/_bg-orig/
+.wrangler/

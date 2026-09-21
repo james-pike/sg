@@ -1,5 +1,5 @@
-import { component$, Slot, useComputed$ } from "@builder.io/qwik";
-import { routeLoader$, useLocation } from "@builder.io/qwik-city";
+import { component$, Slot, useComputed$, $ } from "@builder.io/qwik";
+import { routeLoader$, useLocation, useNavigate } from "@builder.io/qwik-city";
 import { ProductCatalog } from "../../components/product-catalog/product-catalog";
 import { PORTAL_IDS } from "../../portals";
 import { verifyPortal } from "../../lib/session";
@@ -16,10 +16,18 @@ export const useApparelAuthGuard = routeLoader$(async ({ cookie, redirect, env }
 
 export default component$(() => {
   const loc = useLocation();
+  const nav = useNavigate();
   const isCatalog = useComputed$(() => /^\/apparel\/?$/.test(loc.url.pathname));
 
+  // On a product page, clicking the empty side margins (the dot-pattern area
+  // outside the centered product panel) goes home. The click must land on this
+  // wrapper itself, not on any of the PDP content inside it.
+  const onMarginClick = $((e: PointerEvent, el: HTMLDivElement) => {
+    if (!isCatalog.value && e.target === el) nav("/");
+  });
+
   return (
-    <div class="apparel-page dot-pattern">
+    <div class="apparel-page dot-pattern" onClick$={onMarginClick}>
       {isCatalog.value ? (
         <ProductCatalog />
       ) : (

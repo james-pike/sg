@@ -122,7 +122,7 @@ function sizesOf(p: Product): string[] {
 // up as a filter (the facet list is BRAND_LIST ∩ brands-present).
 const BRAND_LIST = [
   // Clothing brands first...
-  "Canada Sportswear", "Carhartt", "Champion", "Cole Harbour", "Core 365",
+  "Canada Sportswear", "Carhartt", "Champion", "Coal Harbour", "Core 365",
   "CX2", "Flexfit", "FootJoy", "Gildan", "Harriton", "Scout", "Sportsman",
   "Trimark", "Under Armour", "Wilson", "Yeti",
   // ...then non-clothing brands (bags, golf, towels, tech, headwear), Cap America last.
