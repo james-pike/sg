@@ -11716,11 +11716,13 @@ details[open] > .cart-drawer__checkout-title::after {
     transform: translateX(-50%);
     z-index: 10000;
   }
-  /* Sized off the panel now, not the viewport — 90vw inside a 1408px panel on
-     a wide screen would overflow it. */
+  /* Cap width to the panel, but height MUST use vh: the <img> sits inside a
+     <picture> with no definite height, so a percentage max-height resolves to
+     nothing and the (now larger) image overflows the viewport. vh is
+     viewport-relative and unaffected by the wrapper. */
   .product-fullscreen__img {
-    max-width: 88%;
-    max-height: 84%;
+    max-width: min(88%, 88vw);
+    max-height: 84vh;
   }
 }
 
