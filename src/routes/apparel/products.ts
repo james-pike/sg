@@ -83,21 +83,23 @@ export const allProducts = [
     "details": "Anti-odor technology, Soft light and breathable fabric, Self-fabric collar, Three-button placket, #1370399"
   },
   {
-    "sku": "SG-5",
-    "name": "Carhartt Winter Jacket - Black",
-    "category": "Jackets",
-    "sizes": "S - 4XL",
+    "sku": "SG-16",
+    "name": "Harriton Advantage IL Short Sleeve Work Shirt",
+    "category": "Polos",
+    "sizes": "S - 5XL",
     "badge": "",
     "colors": [
-      "#1a1a18"
+      "#1a1a18",
+      "#53565a",
+      "#1f2a44"
     ],
-    "price": 214,
-    "img": "/portals/106674-as.png",
+    "price": 47,
+    "img": "/portals/M585-as.jpg",
     "imgs": [
-      "/portals/106674-as.png"
+      "/portals/M585-as.jpg"
     ],
-    "material": "12 oz 100% ringspun cotton duck shell, quilted nylon lining, Arctic-weight polyester insulation",
-    "details": "Two-way brass zip, pleated bi-swing back, internal rib-knit storm cuffs, four exterior pockets, two interior pockets, triple-stitched seams, #106674"
+    "material": "55% cotton, 45% polyester twill, 7.4 oz./L yd (CA)",
+    "details": "Wrinkle-resistant, Stain-release fabric, Structured collar with integrated stays, Button-down collar, Dyed-to-match buttons, Double chest pockets with pen slot, Left-chest zippered pocket, Side vents, #M585"
   },
   {
     "sku": "SG-6",
@@ -116,6 +118,26 @@ export const allProducts = [
     ],
     "material": "100% polyester woven soft shell bonded to 100% polyester microfleece",
     "details": "Center front reverse coil zipper, Chin guard, Two front zippered pockets, Interior pocket, Open cuffs and hem, Anti-pill microfleece lining, #J7603"
+  },
+  {
+    "sku": "SG-10",
+    "name": "Flux Quarter-Zip Sweatshirt - Black",
+    "category": "Sweaters",
+    "sizes": "XS - 4XL",
+    "badge": "",
+    "colors": [
+      "#1a1a18",
+      "#9a9c9e",
+      "#1f2a44",
+      "#b02b2c"
+    ],
+    "price": 35,
+    "img": "/portals/L00545-ps.webp",
+    "imgs": [
+      "/portals/L00545-ps.webp"
+    ],
+    "material": "70% ring-spun combed cotton / 30% polyester fleece",
+    "details": "100% ring-spun combed cotton face, Rib-knit cuff and hem, Metal YKK front zipper closure, Tear-away label, #L00545"
   },
   {
     "sku": "SG-7",
@@ -138,26 +160,6 @@ export const allProducts = [
     "details": "Button-down collar, Adjustable cuffs, Left-chest pocket, Durable flat-felled side and underarm seams, Back yoke with box pleat, UPF 40+ protection, #88194"
   },
   {
-    "sku": "SG-8",
-    "name": "Vault Pullover Hooded Sweatshirt - Black",
-    "category": "Sweaters",
-    "sizes": "XS - 4XL",
-    "badge": "",
-    "colors": [
-      "#1a1a18",
-      "#9a9c9e",
-      "#1f2a44",
-      "#b02b2c"
-    ],
-    "price": 30,
-    "img": "/pullovermodel.png",
-    "imgs": [
-      "/pullovermodel.png"
-    ],
-    "material": "70% ring-spun combed cotton / 30% polyester fleece",
-    "details": "Self-fabric lined hood with drawcord, 100% ring-spun combed cotton face for a superior print surface, Rib-knit cuff and hem, Kangaroo pocket, Tear-away label, #L00550"
-  },
-  {
     "sku": "SG-9",
     "name": "Advantage Snag Protection Plus Quarter-Zip Pullover",
     "category": "Sweaters",
@@ -178,8 +180,8 @@ export const allProducts = [
     "details": "Relaxed fit, Snag-resistant fabric, Moisture-wicking, Anti-odor, Center-front zipper with auto-lock slider, Side vents, #M748"
   },
   {
-    "sku": "SG-10",
-    "name": "Flux Quarter-Zip Sweatshirt - Black",
+    "sku": "SG-8",
+    "name": "Vault Pullover Hooded Sweatshirt - Black",
     "category": "Sweaters",
     "sizes": "XS - 4XL",
     "badge": "",
@@ -189,13 +191,13 @@ export const allProducts = [
       "#1f2a44",
       "#b02b2c"
     ],
-    "price": 35,
-    "img": "/portals/L00545-ps.webp",
+    "price": 30,
+    "img": "/pullovermodel.png",
     "imgs": [
-      "/portals/L00545-ps.webp"
+      "/pullovermodel.png"
     ],
     "material": "70% ring-spun combed cotton / 30% polyester fleece",
-    "details": "100% ring-spun combed cotton face, Rib-knit cuff and hem, Metal YKK front zipper closure, Tear-away label, #L00545"
+    "details": "Self-fabric lined hood with drawcord, 100% ring-spun combed cotton face for a superior print surface, Rib-knit cuff and hem, Kangaroo pocket, Tear-away label, #L00550"
   },
   {
     "sku": "SG-11",
@@ -252,62 +254,21 @@ export const allProducts = [
     "details": "Detachable adjustable hood, Inner fleece storm cuffs with gusset, Adjustable double-snap outer cuffs, Double overlapping storm-flap placket, Zippered patch pockets, Sleeve pencil pocket, Two inner chest pockets, #L01110"
   },
   {
-    "sku": "SG-14",
-    "name": "Flexfit Embroidered Cap",
-    "category": "Headwear",
-    "sizes": "One Size",
+    "sku": "SG-5",
+    "name": "Carhartt Winter Jacket - Black",
+    "category": "Jackets",
+    "sizes": "S - 4XL",
     "badge": "",
     "colors": [
-      "#1a1a18",
-      "#5d5e62",
-      "#1f2a44"
+      "#1a1a18"
     ],
-    "price": 24,
-    "img": "/portals/i8502-cf.webp",
+    "price": 214,
+    "img": "/portals/106674-as.png",
     "imgs": [
-      "/portals/i8502-cf.webp",
-      "/portals/i8502-graphite-cf.png"
+      "/portals/106674-as.png"
     ],
-    "material": "Poly/spandex with performance mesh",
-    "details": "Structured mid-profile 6-panel Flexfit 110®, Shapeable pre-curved visor, Plastic snapback closure, UV protection, Moisture wicking, Contrasting grey undervisor, #i8502"
-  },
-  {
-    "sku": "SG-15",
-    "name": "Flexfit NU® Adjustable Cap",
-    "category": "Headwear",
-    "sizes": "One Size",
-    "badge": "",
-    "colors": [
-      "#1a1a18",
-      "#53565a",
-      "#1f2a44"
-    ],
-    "price": 25,
-    "img": "/portals/6110NU-as.jpg",
-    "imgs": [
-      "/portals/6110NU-as.jpg"
-    ],
-    "material": "79/18/3 polyester/rayon/PU spandex",
-    "details": "Structured six-panel, Mid-profile, Permacurv® visor, Cool & Dry moisture-wicking fabric, Flexfit® stretch band, Snapback closure, #6110NU"
-  },
-  {
-    "sku": "SG-16",
-    "name": "Harriton Advantage IL Short Sleeve Work Shirt",
-    "category": "Polos",
-    "sizes": "S - 5XL",
-    "badge": "",
-    "colors": [
-      "#1a1a18",
-      "#53565a",
-      "#1f2a44"
-    ],
-    "price": 47,
-    "img": "/portals/M585-as.jpg",
-    "imgs": [
-      "/portals/M585-as.jpg"
-    ],
-    "material": "55% cotton, 45% polyester twill, 7.4 oz./L yd (CA)",
-    "details": "Wrinkle-resistant, Stain-release fabric, Structured collar with integrated stays, Button-down collar, Dyed-to-match buttons, Double chest pockets with pen slot, Left-chest zippered pocket, Side vents, #M585"
+    "material": "12 oz 100% ringspun cotton duck shell, quilted nylon lining, Arctic-weight polyester insulation",
+    "details": "Two-way brass zip, pleated bi-swing back, internal rib-knit storm cuffs, four exterior pockets, two interior pockets, triple-stitched seams, #106674"
   },
   {
     "sku": "SG-17",
@@ -327,25 +288,6 @@ export const allProducts = [
     ],
     "material": "55% cotton, 45% polyester twill, 7.5 oz./L yd (CA)",
     "details": "Wrinkle-resistant, Stain-release fabric, Structured collar with integrated stays, Button-down collar, Double chest pockets with pen slot, Left-chest zippered pocket, #M585L"
-  },
-  {
-    "sku": "SG-18",
-    "name": "Sportsman 12\" Fleece Lined Cuffed Beanie",
-    "category": "Headwear",
-    "sizes": "One Size",
-    "badge": "",
-    "colors": [
-      "#1a1a18",
-      "#9a9c9e",
-      "#1f2a44"
-    ],
-    "price": 13,
-    "img": "/portals/56795-as.jpg",
-    "imgs": [
-      "/portals/56795-as.jpg"
-    ],
-    "material": "100% acrylic exterior, Black 100% polyester fleece lining",
-    "details": "12\" cuffed knit beanie, Fleece lined for warmth, One size fits most, #SP12FL"
   },
   {
     "sku": "SG-19",
@@ -466,7 +408,8 @@ export const allProducts = [
     "badge": "",
     "colors": [
       "#1a1a18",
-      "#454545"
+      "#454545",
+      "#1f2a44"
     ],
     "price": 60,
     "img": "/portals/K121-ws.png",
@@ -476,6 +419,64 @@ export const allProducts = [
     ],
     "material": "10.5 oz midweight 50% cotton / 50% polyester blend",
     "details": "Three-piece hood with drawcord, rib-knit cuffs and waist, front handwarmer pocket, triple-stitched seams, Carhartt patch, #K121"
+  },
+  {
+    "sku": "SG-14",
+    "name": "Flexfit Embroidered Cap",
+    "category": "Headwear",
+    "sizes": "One Size",
+    "badge": "",
+    "colors": [
+      "#1a1a18",
+      "#5d5e62",
+      "#1f2a44"
+    ],
+    "price": 24,
+    "img": "/portals/i8502-cf.webp",
+    "imgs": [
+      "/portals/i8502-cf.webp",
+      "/portals/i8502-graphite-cf.png"
+    ],
+    "material": "Poly/spandex with performance mesh",
+    "details": "Structured mid-profile 6-panel Flexfit 110®, Shapeable pre-curved visor, Plastic snapback closure, UV protection, Moisture wicking, Contrasting grey undervisor, #i8502"
+  },
+  {
+    "sku": "SG-15",
+    "name": "Flexfit NU® Adjustable Cap",
+    "category": "Headwear",
+    "sizes": "One Size",
+    "badge": "",
+    "colors": [
+      "#1a1a18",
+      "#53565a",
+      "#1f2a44"
+    ],
+    "price": 25,
+    "img": "/portals/6110NU-as.jpg",
+    "imgs": [
+      "/portals/6110NU-as.jpg"
+    ],
+    "material": "79/18/3 polyester/rayon/PU spandex",
+    "details": "Structured six-panel, Mid-profile, Permacurv® visor, Cool & Dry moisture-wicking fabric, Flexfit® stretch band, Snapback closure, #6110NU"
+  },
+  {
+    "sku": "SG-18",
+    "name": "Sportsman 12\" Fleece Lined Cuffed Beanie",
+    "category": "Headwear",
+    "sizes": "One Size",
+    "badge": "",
+    "colors": [
+      "#1a1a18",
+      "#9a9c9e",
+      "#1f2a44"
+    ],
+    "price": 13,
+    "img": "/portals/56795-as.jpg",
+    "imgs": [
+      "/portals/56795-as.jpg"
+    ],
+    "material": "100% acrylic exterior, Black 100% polyester fleece lining",
+    "details": "12\" cuffed knit beanie, Fleece lined for warmth, One size fits most, #SP12FL"
   }
 ];
 
