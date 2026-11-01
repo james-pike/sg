@@ -1,6 +1,6 @@
 import { component$, Slot, useSignal, useTask$, useVisibleTask$, $, useContextProvider, useStore, useComputed$, createContextId, isBrowser } from "@builder.io/qwik";
 import type { Signal } from "@builder.io/qwik";
-import { Modal, Collapsible, Accordion } from '@qwik-ui/headless';
+import { Modal, Accordion } from '@qwik-ui/headless';
 import {
   Link,
   routeAction$,
@@ -14,32 +14,32 @@ import {
 import type { Cookie } from "@builder.io/qwik-city";
 import { createClient } from "@libsql/client";
 import { LocaleContext, t } from "../i18n";
+import { SecondaryBarContext } from "../context/secondary-bar";
 import type { Locale } from "../i18n";
 import { allProducts, colorName, categoryLabel } from "./apparel/products";
-import { isHiddenSku } from "./apparel/utils";
-import { CLOTHING_CATEGORIES, CATEGORY_ICONS } from "../components/product-catalog/product-catalog";
-import { PORTALS, PORTAL_IDS, getPortal } from "../portals";
-import { portalizeProduct } from "../portal-images";
+import { sortColorsWhiteLast } from "./apparel/utils";
+import { CATEGORY_ICONS } from "../lib/categories";
+import { moqForSku } from "../moq";
 import { sendConfirmationEmail, assignSynergyOrderNumber } from "../lib/orders";
-import type { OrderEmailData } from "../lib/orders";
 import { createCheckoutSession } from "../lib/stripe";
 import { signPortal, verifyPortal } from "../lib/session";
 import { unitPrice } from "../lib/pricing";
+import { PORTALS, PORTAL_IDS, getPortal } from "../portals";
+import { portalizeProduct } from "../portal-images";
+import type { OrderEmailData } from "../lib/orders";
 
 /** Secret used to sign the auth cookie. MUST be set in production (Cloudflare
  *  env); the dev fallback keeps local `npm run dev` working but is not secret. */
-function sessionSecret(env: { get: (k: string) => string | undefined }): string {
+export function sessionSecret(env: { get: (k: string) => string | undefined }): string {
   return env.get("APP_SESSION_SECRET") || env.get("VITE_APP_SESSION_SECRET") || "sg-dev-insecure-session-secret";
 }
 
 const AUTH_COOKIE = "ce_auth"; // v2: orders persist to db
 const LOCALE_COOKIE = "ce_locale";
 
-// The home hero is enabled (see routes/index.tsx SHOW_HERO), so the header runs
-// in hero slide-in mode: on the home page it stays hidden/transparent at the top
-// (the hero carousel is the top of the page, with its own floating in-hero
-// header) and slides in solid once the user scrolls past 60px.
-const SHOW_HERO_HEADER = false;
+// The home hero has been removed — "/" is now the catalog itself, so the header
+// must always be visible (solid, with its logo) exactly like every other route,
+// including the product pages. Hero slide-in mode is therefore OFF.
 
 // Canadian provincial sales tax rates (combined GST/HST/PST/QST)
 const PROVINCE_TAX: Record<string, number> = {
@@ -82,7 +82,6 @@ export function stickyTop(): number {
 
 export const LoginTypeContext = createContextId<Signal<string>>("loginType");
 
-
 export const useLocaleLoader = routeLoader$(({ cookie }) => {
   const saved = cookie.get(LOCALE_COOKIE)?.value;
   return (saved === "fr" ? "fr" : "en") as Locale;
@@ -92,7 +91,7 @@ export const useLocaleLoader = routeLoader$(({ cookie }) => {
 // so the many `loginType.value === "..."` comparisons across the app still work.
 type LoginType = string | null;
 
-async function getLoginType(cookie: Cookie, secret: string): Promise<LoginType> {
+export async function getLoginType(cookie: Cookie, secret: string): Promise<LoginType> {
   // The cookie must carry a valid HMAC signature — a bare "portal2" (or any
   // forged value) fails verification and reads as logged-out.
   const portalId = await verifyPortal(cookie.get(AUTH_COOKIE)?.value, secret);
@@ -511,9 +510,12 @@ export default component$(() => {
   // login wall instead of their confirmation. These pages must show regardless
   // of auth, so exempt them from the login gate.
   const isPaymentReturn = useComputed$(() => loc.url.pathname.includes("/checkout/"));
-  // The dedicated /checkout route styles the header like the cart drawer (elevated
-  // above the checkout overlay). True only on /checkout — never on the home/login
-  // path, so this cannot affect the home render.
+  // Public routes that bypass the login overlay — direct, shareable product
+  // links that must render for logged-out visitors (e.g. /toque → CAR-43).
+  const isPublicRoute = useComputed$(() => loc.url.pathname.replace(/\/+$/, "") === "/toque");
+  // True only on the dedicated /checkout page. The cart drawer stays mounted
+  // (cartOpen) but is hidden here, so its overlay keeps covering the page
+  // during the cart → checkout nav — no flash of the PDP underneath.
   const isCheckout = useComputed$(() => {
     const p = loc.url.pathname;
     return p === "/checkout" || p === "/checkout/";
@@ -524,11 +526,32 @@ export default component$(() => {
 
   const showLogin = useSignal(false);
   const overlayFading = useSignal(false);
+  // Login modal background carousel: cross-fade the two hero slides on the right
+  // pane while the login modal is open (autoplay wired up in a visible task).
+  // Autoplay runs every 6s and only pauses while the sign-in form is focused.
+  const loginHeroIndex = useSignal(0);
+  // Login: which of the 4 company portals is picked (before the password).
+  const selectedPortal = useSignal("");
+  const loginCarouselPaused = useSignal(false);
+  const loginTypingTimer = useSignal(0);
+  // Pause the carousel while actively typing, then resume after a short idle —
+  // focusing the field alone shouldn't freeze it forever.
+  const pauseCarouselWhileTyping = $(() => {
+    loginCarouselPaused.value = true;
+    if (loginTypingTimer.value) clearTimeout(loginTypingTimer.value);
+    loginTypingTimer.value = setTimeout(() => {
+      loginCarouselPaused.value = false;
+    }, 4000) as unknown as number;
+  });
   const menuOpen = useSignal(false);
+  // Set when the menu closes because a search was committed from inside it, so
+  // the scroll-lock release lands on the results (top of the catalog) instead of
+  // restoring the scrolled-down position the menu was opened from.
+  const menuSearchScrollTop = useSignal(false);
   const savedLocale = useLocaleLoader();
   const locale = useSignal<Locale>(savedLocale.value);
 
-  // EN/FR language toggle (header on tablet+desktop, menu drawer on mobile).
+  // EN/FR language toggle (footer on tablet+desktop, menu drawer on mobile).
   const toggleLocale = $(() => {
     locale.value = locale.value === "en" ? "fr" : "en";
     document.cookie = `${LOCALE_COOKIE}=${locale.value};path=/;max-age=31536000`;
@@ -550,31 +573,37 @@ export default component$(() => {
   // the listing (see the input handlers) — the search bar itself stays put in
   // the header the whole time.
   const showSearch = useComputed$(
-    () => loc.url.pathname === "/" || loc.url.pathname.startsWith("/apparel"),
+    () =>
+      (loc.url.pathname === "/" || (!loc.url.pathname.startsWith("/privacy") && !loc.url.pathname.startsWith("/checkout"))) &&
+      // The public /toque page is a single-SKU showcase — no search.
+      loc.url.pathname.replace(/\/+$/, "") !== "/toque" &&
+      // Electrical has only a handful of products — no need for search.
+      auth.value.loginType !== "electrical",
   );
 
   useContextProvider(LocaleContext, locale);
 
-  const loginType = useSignal(auth.value.loginType);
-  useContextProvider(LoginTypeContext, loginType);
-
+  // Typed as string (not the "service" | "electrical" union): several views still
+  // compare against legacy portal values ("tech" / "safety"), and this also
+  // matches LoginTypeContext's Signal<string>. Keeps the type-check (part of the
+  // production build) from failing on those otherwise-narrowed comparisons.
+  const loginType = useSignal<string>(auth.value.loginType);
   // The signed-in portal's branding (header logo + wordmark).
   const portal = useComputed$(() => getPortal(loginType.value));
-  // Login page: which portal tile the user has picked before typing a password.
-  const selectedPortal = useSignal("");
-  // Login background carousel: before a portal is chosen, cycle through the
-  // portals' hero photos every 6s. Once one is selected, autoplay stops and the
-  // background holds on the selected portal's own hero (see the img class below).
-  const heroIndex = useSignal(0);
-  // eslint-disable-next-line qwik/no-use-visible-task
-  useVisibleTask$(({ track, cleanup }) => {
-    // Re-runs when the selection changes; the prior interval is cleaned up first.
-    if (track(() => selectedPortal.value)) return; // selected → no autoplay
-    const id = setInterval(() => {
-      heroIndex.value = (heroIndex.value + 1) % PORTALS.length;
-    }, 6000);
-    cleanup(() => clearInterval(id));
-  }, { strategy: "document-ready" });
+  useContextProvider(LoginTypeContext, loginType);
+
+  // Unified secondary-bar state (see SecondaryBarContext). Created here so the
+  // shell-level bar and the descendant ProductCatalog share one source of truth.
+  const barActiveCat = useSignal("All");
+  const barSearchQuery = useSignal("");
+  const barSearchOpen = useSignal(false);
+  const barVisibleCategories = useSignal<string[]>([]);
+  useContextProvider(SecondaryBarContext, {
+    activeCat: barActiveCat,
+    searchQuery: barSearchQuery,
+    searchOpen: barSearchOpen,
+    visibleCategories: barVisibleCategories,
+  });
 
   // Cart state
   const initialCartCount = useCartCountLoader();
@@ -590,7 +619,6 @@ export default component$(() => {
   const submitting = useSignal(false);
   const checkoutOpen = useSignal(false);
   const checkoutStep = useSignal<"cart" | "details">("cart");
-  const summaryOpen = useSignal(true);
   const formError = useSignal("");
   const formTouched = useSignal(false);
   const empFirstName = useSignal("");
@@ -604,10 +632,6 @@ export default component$(() => {
   const empPostal = useSignal("");
   const empPO = useSignal("");
 
-  // Payment is always a 50/50 split: half by card now (Stripe), half invoiced to
-  // the signed-in portal's company (QuickBooks later). No method to choose.
-  const companyName = useComputed$(() => `${portal.value.name} ${portal.value.sub}`);
-
   const cartCount = useComputed$(() => {
     const count = cart.items.reduce((sum, i) => sum + i.quantity, 0);
     return cartHydrated.value ? count : ssrCartCount.value;
@@ -618,18 +642,15 @@ export default component$(() => {
   const taxRate = useComputed$(() => taxRateFor(empProvince.value));
   const taxAmount = useComputed$(() => taxRate.value === undefined ? undefined : subtotal.value * taxRate.value);
   const orderTotal = useComputed$(() => subtotal.value + (taxAmount.value ?? 0));
-  // 50/50 split, mirrored from the server: split in integer cents so the two
-  // halves sum EXACTLY to the total, with any odd cent going to the card half.
-  const customerPay = useComputed$(() => Math.round(Math.round(orderTotal.value * 100) / 2) / 100);
-  const companyPay = useComputed$(() => +(orderTotal.value - customerPay.value).toFixed(2));
-  // Whether the order can be placed — every required field filled. Drives the
-  // greyed-out state of the place-order button. Detailed email/phone FORMAT
-  // checks stay on submit so the button un-greys once the fields are simply
-  // filled in.
+  // Whether the order can be placed — every required field filled, including a
+  // PO number (Carmichael is purchase-order only). Drives the greyed-out state
+  // of the place-order button. Detailed email/phone FORMAT checks stay on
+  // submit so the button un-greys once the fields are simply filled in.
   const canPlaceOrder = useComputed$(() => {
     if (!empFirstName.value.trim() || !empLastName.value.trim() || !empEmail.value.trim()
         || !empPhone.value.trim() || !empProvince.value) return false;
     if (!empAddress1.value.trim() || !empCity.value.trim() || !empPostal.value.trim()) return false;
+    if (!empPO.value.trim()) return false;
     return true;
   });
   const taxLabel = useComputed$(() => {
@@ -682,8 +703,13 @@ export default component$(() => {
   });
 
   const updateQty = $(async (index: number, delta: number) => {
+    // A product with a minimum order quantity (e.g. the /toque product, MOQ 48)
+    // can't be set below its floor in the cart any more than on the PDP. Dropping
+    // below the floor removes the line — the same way "-" at qty 1 removes a
+    // normal item.
+    const floor = (cart.items[index] as any).moq ?? moqForSku(cart.items[index].sku);
     const newQty = cart.items[index].quantity + delta;
-    if (newQty < 1) {
+    if (newQty < floor) {
       cart.items = cart.items.filter((_, i) => i !== index);
     } else {
       cart.items = cart.items.map((item, i) => i === index ? { ...item, quantity: newQty } : item);
@@ -692,12 +718,13 @@ export default component$(() => {
     window.dispatchEvent(new CustomEvent("cart-updated"));
   });
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const submitOrder = $(async () => {
     // Fail-safe: the button is disabled while greyed out, but never act on a
     // click that somehow gets through when the order can't be placed / is sending.
     if (!canPlaceOrder.value || submitting.value) return;
     formTouched.value = true;
-    if (!empFirstName.value || !empLastName.value || !empAddress1.value || !empCity.value || !empPostal.value || !empEmail.value || !empPhone.value || !empProvince.value) {
+    if (!empFirstName.value || !empLastName.value || !empAddress1.value || !empCity.value || !empPostal.value || !empEmail.value || !empPhone.value || !empProvince.value || !empPO.value) {
       formError.value = t("cart.error.required", locale.value);
       checkoutOpen.value = true;
       return;
@@ -737,6 +764,8 @@ export default component$(() => {
         ...(i.waist ? { waist: i.waist } : {}),
         ...(i.length ? { length: i.length } : {}),
         ...(i.variant ? { variant: i.variant } : {}),
+        ...(i.logoPosition ? { logoPosition: i.logoPosition } : {}),
+        ...(i.logoStyle ? { logoStyle: i.logoStyle } : {}),
         ...(i.code ? { code: i.code } : {}),
       })),
       date: new Date().toLocaleDateString("en-CA"),
@@ -771,14 +800,6 @@ export default component$(() => {
       if (!msg && v.formErrors?.length) msg = v.formErrors.join(", ");
       formError.value = msg || t("cart.error.failed", locale.value);
       console.error("Order submission failed:", v);
-      return;
-    }
-
-    // Card / gift+card: the server created a Stripe Checkout session — hand off
-    // to Stripe. The cart is cleared on return (the /checkout/success page), not
-    // here, so it survives if the customer cancels the card payment.
-    if (v?.redirectUrl) {
-      window.location.href = v.redirectUrl;
       return;
     }
 
@@ -827,27 +848,6 @@ export default component$(() => {
     cleanup(() => window.removeEventListener("toggle-menu", handler));
   }, { strategy: 'document-ready' });
 
-  // Keep the login panel a constant PROPORTION of the viewport at any browser
-  // zoom / window height. The panel is designed at fixed px, then scaled as one
-  // unit (logos, text, tiles together) by viewport-height ÷ reference, so it
-  // tracks the full-bleed photo behind it instead of ballooning relative to it
-  // as you zoom. Desktop zoom changes the layout-viewport height and fires
-  // 'resize', so recomputing there covers it.
-  // eslint-disable-next-line qwik/no-use-visible-task
-  useVisibleTask$(({ cleanup }) => {
-    const REF = 800; // reference height (px) where scale ≈ 1
-    const apply = () => {
-      const s = window.innerHeight / REF;
-      document.documentElement.style.setProperty(
-        "--login-scale",
-        String(Math.max(0.4, Math.min(2.2, s))),
-      );
-    };
-    apply();
-    window.addEventListener("resize", apply);
-    cleanup(() => window.removeEventListener("resize", apply));
-  }, { strategy: 'document-ready' });
-
   // Settle the header's scroll-dependent state before the new route renders.
   // Qwik commits the DOM and sets the scroll to the top in one synchronous
   // block (see viewTransition={false} in root.tsx), so the new route's first
@@ -860,7 +860,7 @@ export default component$(() => {
     const path = track(() => loc.url.pathname);
     // The catalog strip is sticky from the top of the apparel route, so its
     // tabs are pinned there from the first frame.
-    tabsStuck.value = path.startsWith("/apparel");
+    tabsStuck.value = !path.startsWith("/privacy") && !path.startsWith("/checkout");
     headerScrolled.value = false;
     if (isBrowser) document.documentElement.classList.remove("scrolled");
   });
@@ -871,7 +871,7 @@ export default component$(() => {
     track(() => loc.url.pathname);
     // Where the strip pins, read from the strip itself rather than a table of
     // per-breakpoint header heights. Those were 64/67/66 literals, and they
-    // silently desynced the moment the header's height changed: --sg-header-h
+    // silently desynced the moment the header's height changed: --wt-header-h
     // is built from the bar + seam + top padding, so widening any of them moves
     // the pin, and the strip then rests one or two pixels BELOW the number this
     // compared against. The test never passed, --tabs-stuck never got set, and
@@ -886,7 +886,7 @@ export default component$(() => {
       document.documentElement.classList.toggle("scrolled", window.scrollY > 60);
       // Search icon appears only once the catalog tab strip is stuck; always
       // available on the apparel route (tabs sticky from the top).
-      if (loc.url.pathname.startsWith("/apparel")) {
+      if ((!loc.url.pathname.startsWith("/privacy") && !loc.url.pathname.startsWith("/checkout"))) {
         tabsStuck.value = true;
       } else {
         const strip = document.querySelector(".home-catalog__header");
@@ -952,7 +952,25 @@ export default component$(() => {
     } else {
       const scrollY = Math.abs(parseInt(document.body.style.top || "0", 10));
       document.body.style.cssText = "";
-      window.scrollTo({ top: scrollY, behavior: "instant" });
+      if (menuSearchScrollTop.value) {
+        // Search committed from the menu: don't restore the pre-menu scroll —
+        // land on the results at the top of the catalog (below the sticky
+        // header/tab bar). Deferred a frame so it runs after the body is
+        // unlocked (scrollTo is a no-op while body is position:fixed).
+        menuSearchScrollTop.value = false;
+        requestAnimationFrame(() => {
+          const catalog = document.querySelector(".home-catalog") as HTMLElement | null;
+          if (catalog) {
+            const headerH = window.innerWidth < 601 ? 64 : window.innerWidth <= 1024 ? 67 : 66;
+            const top = catalog.getBoundingClientRect().top + window.scrollY - headerH;
+            window.scrollTo({ top: Math.max(top, 0), behavior: "instant" });
+          } else {
+            window.scrollTo({ top: 0, behavior: "instant" });
+          }
+        });
+      } else {
+        window.scrollTo({ top: scrollY, behavior: "instant" });
+      }
     }
   }, { strategy: 'document-ready' });
 
@@ -989,7 +1007,18 @@ export default component$(() => {
   useVisibleTask$(({ track }) => {
     const p = track(() => loc.url.pathname);
     if (prevPath.value !== null && prevPath.value !== p) {
-      cartOpen.value = false;
+      // "Back to Cart"/cart button on the /checkout route navigates here to RE-open
+      // the cart. This close-on-nav would otherwise slam it shut right after, so
+      // honour the flag and open the cart (at the cart step) instead of closing it.
+      let reopen = false;
+      try { reopen = sessionStorage.getItem("reopen-cart") === "1"; } catch { /* ignore */ }
+      if (reopen) {
+        try { sessionStorage.removeItem("reopen-cart"); } catch { /* ignore */ }
+        checkoutStep.value = "cart";
+        cartOpen.value = true;
+      } else {
+        cartOpen.value = false;
+      }
       searchOpen.value = false;
     }
     prevPath.value = p;
@@ -1013,10 +1042,15 @@ export default component$(() => {
     }
   }, { strategy: 'document-ready' });
 
-  // Auto-open login modal and lock scroll for unauthenticated users
+  // Auto-open login modal and lock scroll for unauthenticated users. Re-runs on
+  // route change (tracks isPublicRoute) so an SPA navigation OFF a public page
+  // (e.g. clicking the header logo on /toque while logged out → "/") shows the
+  // login overlay instead of a blank screen.
   // eslint-disable-next-line qwik/no-use-visible-task
-  useVisibleTask$(() => {
-    if (!auth.value.loggedIn && !isPaymentReturn.value) {
+  useVisibleTask$(({ track }) => {
+    track(() => isPublicRoute.value);
+    track(() => auth.value.loggedIn);
+    if (!auth.value.loggedIn && !isPaymentReturn.value && !isPublicRoute.value) {
       showLogin.value = true;
       document.documentElement.style.overflow = "hidden";
       document.body.style.position = "fixed";
@@ -1024,6 +1058,22 @@ export default component$(() => {
       document.body.style.overflow = "hidden";
     }
   }, { strategy: 'document-ready' });
+
+  // Login carousel autoplay: cross-fade the two hero slides every 6s while the
+  // login modal is open. Stops (and is torn down) once the modal closes.
+  // eslint-disable-next-line qwik/no-use-visible-task
+  useVisibleTask$(({ track, cleanup }) => {
+    if (!track(() => showLogin.value)) return;
+    loginCarouselPaused.value = false; // clear any stale pause when the modal opens
+    const id = setInterval(() => {
+      if (loginCarouselPaused.value) return;
+      // Cycle the portals' photos until one is picked; then hold on it.
+      if (selectedPortal.value) return;
+      loginHeroIndex.value = (loginHeroIndex.value + 1) % PORTALS.length;
+    }, 6000);
+    cleanup(() => clearInterval(id));
+  }, { strategy: "document-ready" });
+
 
   // Close modal and unlock scroll on successful login
   // eslint-disable-next-line qwik/no-use-visible-task
@@ -1065,14 +1115,27 @@ export default component$(() => {
 
   return (
     <>
+      {/* Mobile + tablet maintenance gate. Kept in the markup but hidden by CSS
+          now that the responsive layouts are live (see .mobile-coming-soon in
+          global.css) — flip it back on there if mobile/tablet ever needs to be
+          taken down again. */}
+      <div class="mobile-coming-soon" role="dialog" aria-label="Under maintenance">
+        <div class="mobile-coming-soon__inner">
+          <div class="mobile-coming-soon__brand">
+            <img class="mobile-coming-soon__logo" src={PORTALS[0].logo} alt="Synergy Group Apparel" width="288" height="72" loading="eager" decoding="sync" />
+            <span class="mobile-coming-soon__apparel">{t("logo.apparel", locale.value).toUpperCase()}</span>
+          </div>
+          <h1 class="mobile-coming-soon__title">Mobile &amp; Tablet mode under maintenance</h1>
+        </div>
+      </div>
+
       {/* Login Modal */}
-      {showLogin.value && !isPaymentReturn.value && (
+      {showLogin.value && !isPaymentReturn.value && !isPublicRoute.value && (
         <div class={`login-overlay ${overlayFading.value ? "login-overlay--fading" : ""}`} onClick$={() => { if (auth.value.loggedIn) showLogin.value = false; }}>
-          {/* Site-width stage so the login aligns to the same max-width as the
-              homepage — the transition into the site stays seamless. */}
-          {/* Split login: sign-in on the left third, a carousel of the portal
-              field photos on the right — capped to the site's max-width so the
-              hand-off into the site stays aligned (mirrors the tm project). */}
+          {/* Split login: sign-in on the left third,
+              a cross-fading carousel of the two hero slides on the right.
+              Fills the viewport at a 16:9 frame on desktop; the carousel goes
+              full-bleed behind the sign-in on tablet/mobile. */}
           <div class="login-modal login-modal--split" onClick$={(e) => e.stopPropagation()}>
             {auth.value.loggedIn && (
               <button
@@ -1083,13 +1146,20 @@ export default component$(() => {
                 &times;
               </button>
             )}
+            {/* Desktop: display:contents (no box). Mobile/tablet: the single framed
+                card holding the photo carousel above the sign-in. */}
+            <div class="login-modal__stack">
             <div class="login-modal__form-pane">
               <div class="login-card">
+                {/* The recessed brand panel: the picked portal's logo, or the
+                    store title before one is picked. */}
+                <div class="login-card__cover">
+                <button type="button" class="login-card__locale" onClick$={toggleLocale} aria-label="Toggle language">
+                  <span>{locale.value === "en" ? "FR" : "EN"}</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                </button>
                 {selectedPortal.value ? (
-                  <div
-                    key={selectedPortal.value}
-                    class={`login-card__brand ${getPortal(selectedPortal.value).dark ? "login-card__brand--dark" : "login-card__brand--light"}`}
-                  >
+                  <div key={selectedPortal.value} class="login-card__sg-brand">
                     <img
                       class={`login-card__brandmark login-card__brandmark--${getPortal(selectedPortal.value).id}`}
                       src={getPortal(selectedPortal.value).logo}
@@ -1099,23 +1169,14 @@ export default component$(() => {
                   </div>
                 ) : (
                   <h1 class="login-card__title">
-                    {/* Wrap ALL words in one span so the title stays a single
-                        flowing text block (wrapping SYNERGY GROUP / APPAREL);
-                        the first word stays bold, the rest are set thinner. */}
                     <span class="login-card__title-text">
                       {(() => {
                         const words = t("login.storetitle", locale.value).split(" ");
-                        return (
-                          <>
-                            {words[0]}{" "}
-                            <span class="login-card__title-thin">{words.slice(1).join(" ")}</span>
-                          </>
-                        );
+                        return (<>{words[0]}{" "}<span class="login-card__title-thin">{words.slice(1).join(" ")}</span></>);
                       })()}
                     </span>
                   </h1>
                 )}
-
                 {/* Step 1 — pick one of the 4 company portals. */}
                 <div class="login-portals" role="radiogroup" aria-label={t("login.chooseportal", locale.value)}>
                   {PORTALS.map((p) => (
@@ -1126,15 +1187,22 @@ export default component$(() => {
                       aria-checked={selectedPortal.value === p.id}
                       class={`login-portal ${p.dark ? "login-portal--dark" : ""} ${selectedPortal.value === p.id ? "login-portal--active" : ""}`}
                       style={`--portal-accent:${p.accent}`}
-                      onClick$={() => { selectedPortal.value = p.id; }}
+                      onClick$={() => { selectedPortal.value = p.id; loginHeroIndex.value = PORTALS.findIndex((x) => x.id === p.id); }}
                     >
                       <img class={`login-portal__logo login-portal__logo--${p.id}`} src={p.logo} alt={p.name} width="72" height="72" loading="eager" />
                     </button>
                   ))}
                 </div>
-
-                {/* Step 2 — enter the selected portal's password. */}
-                <Form action={loginAction} reloadDocument class="login-modal__form">
+                </div>
+                {/* Step 2 — the picked portal's password. */}
+                <Form
+                  action={loginAction}
+                  reloadDocument
+                  class="login-modal__form"
+                  onInput$={pauseCarouselWhileTyping}
+                  onKeyDown$={pauseCarouselWhileTyping}
+                >
+                  <p class="login-modal__subtitle">{t("login.subtitle", locale.value)}</p>
                   {loginAction.value?.failed && (
                     <div class="login-modal__error">{loginAction.value.message}</div>
                   )}
@@ -1143,7 +1211,7 @@ export default component$(() => {
                     <label for="password">
                       {t("login.password", locale.value)}
                       {selectedPortal.value && (
-                        <span class="login-modal__portal-name">{getPortal(selectedPortal.value).name} {getPortal(selectedPortal.value).sub}</span>
+                        <span class="login-modal__portal-name"> · {getPortal(selectedPortal.value).name} {getPortal(selectedPortal.value).sub}</span>
                       )}
                     </label>
                     <input
@@ -1161,31 +1229,44 @@ export default component$(() => {
                   </button>
                 </Form>
               </div>
-              <div class="login-modal__dots">
-                {PORTALS.map((p) => (
-                  <span key={p.id} class={`login-modal__dot ${(selectedPortal.value || PORTALS[heroIndex.value].id) === p.id ? "is-active" : ""}`} />
-                ))}
-              </div>
             </div>
+            {/* The portals' field photos: cycles until a portal is picked, then
+                holds on that portal's photo. */}
             <div class="login-modal__carousel" aria-hidden="true">
-              {PORTALS.map((p) => (
+              {PORTALS.map((p, i) => (
                 <img key={p.id} src={p.hero} alt="" width="1600" height="1067"
                      loading="eager" decoding="sync"
-                     class={`login-modal__slide ${(selectedPortal.value || PORTALS[heroIndex.value].id) === p.id ? "is-active" : ""}`} />
+                     class={`login-modal__slide login-modal__slide--wide ${loginHeroIndex.value === i ? "is-active" : ""}`} />
               ))}
+                <div class="login-modal__dots">
+                  {PORTALS.map((p, i) => (
+                    <span key={p.id} class={`login-modal__dot ${loginHeroIndex.value === i ? "is-active" : ""}`} />
+                  ))}                </div>
+            </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* Mobile + tablet cover removed while building out those layouts. The
-          .tablet-notice CSS (max-width:1024px) remains, ready to restore if the
-          <=1024px "not finished" cover is needed again. */}
-
-      {(auth.value.loggedIn || (loginAction.value && !loginAction.value.failed) || isPaymentReturn.value) && <>
-      <header class={`site-header site-header--white ${tabsStuck.value ? "site-header--tabs-stuck" : ""} ${searchOpen.value ? "site-header--search-open" : ""} ${cartOpen.value || isCheckout.value ? "site-header--cart-open" : ""} ${SHOW_HERO_HEADER && loc.url.pathname === "/" && !cartOpen.value ? `site-header--hero-hidden ${headerScrolled.value || searchOpen.value ? "site-header--hero-visible" : ""}` : ""} ${SHOW_HERO_HEADER && loc.url.pathname === "/" && !headerScrolled.value && !searchOpen.value && !cartOpen.value ? "site-header--logo-hidden" : ""}`}>
+      {(auth.value.loggedIn || (loginAction.value && !loginAction.value.failed) || isPaymentReturn.value || isPublicRoute.value) && <>
+      <header class={`site-header site-header--white ${tabsStuck.value ? "site-header--tabs-stuck" : ""} ${searchOpen.value ? "site-header--search-open" : ""} ${cartOpen.value || isCheckout.value ? "site-header--cart-open" : ""}`}>
         <div class="site-header__inner">
-          <Link href="/" class={`site-header__logo brand-cluster brand-cluster--small ${portal.value.headerMark ? "brand-cluster--split" : "brand-cluster--lockup"}`}>
+          <Link
+            href="/"
+            class={`site-header__logo brand-cluster brand-cluster--small ${portal.value.headerMark ? "brand-cluster--split" : "brand-cluster--lockup"}`}
+            onClick$={(e) => {
+              // Already on the catalog home: clicking the logo resets the active
+              // collection back to "All" (rather than a no-op navigation to the
+              // same route that leaves a specific category selected).
+              if (loc.url.pathname === "/") {
+                e.preventDefault();
+                window.dispatchEvent(new CustomEvent("select-category", { detail: "All" }));
+                window.scrollTo({ top: 0, behavior: "instant" });
+              }
+            }}
+          >
+            {/* The signed-in portal's header logo, exactly as the original sg
+                build: split symbol + wordmark (with APPAREL), or the lockup. */}
             {portal.value.headerMark ? (
               <>
                 <img class="brand-cluster__split-mark" src={portal.value.headerMark} alt={`${portal.value.name} ${portal.value.sub}`} width="72" height="40" loading="eager" decoding="sync" />
@@ -1203,7 +1284,7 @@ export default component$(() => {
           </Link>
           <nav class="site-header__categories">
             <Link href="/" class={loc.url.pathname === "/" ? "active" : ""}>{t("nav.home", locale.value)}</Link>
-            <Link href="/apparel/" class={loc.url.pathname.startsWith("/apparel") ? "active" : ""}>{loginType.value === "tech" ? t("cat.Work Wear", locale.value) : t("nav.apparel", locale.value)}</Link>
+            <Link href="/" class={(!loc.url.pathname.startsWith("/privacy") && !loc.url.pathname.startsWith("/checkout")) ? "active" : ""}>{loginType.value === "tech" ? t("cat.Work Wear", locale.value) : t("nav.apparel", locale.value)}</Link>
           </nav>
           <nav class="site-header__nav">
             {showSearch.value && (
@@ -1238,7 +1319,7 @@ export default component$(() => {
                   // rather than re-deriving the pinned scroll position. The
                   // derived `top` carries a +2 fudge and uses stickyTop(),
                   // which drifts from the header's real height — so on a route
-                  // whose strip is always stuck (/apparel/) the comparison read
+                  // whose strip is always stuck (/) the comparison read
                   // "a few px short" even when the catalog sat exactly under the
                   // bar, and every open nudged the page ~6px. That nudge was the
                   // shift around the tab strip.
@@ -1249,7 +1330,7 @@ export default component$(() => {
                     // few px from the header's real height, so with the old +2
                     // fudge and a 1px threshold every open nudged the page ~5px
                     // even when the catalog already sat under the bar (the visible
-                    // shift on /apparel/, where the strip is always pinned). An
+                    // shift on /, where the strip is always pinned). An
                     // 8px threshold absorbs that drift; genuine repositions (the
                     // hero's full height) are far larger and still fire.
                     if (window.scrollY < top - 8) window.scrollTo({ top, behavior: "instant" });
@@ -1295,13 +1376,16 @@ export default component$(() => {
                   open();
                 }
               }} aria-label="Search apparel">
+                <span class="site-header__search-label">{t("search.placeholder", locale.value)}</span>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
               </button>
             )}
-            {/* EN/FR toggle now lives in the footer legal row (see site-footer__legal-row). */}
-            <button class={`cart-btn ${cart.items.length > 0 ? "cart-btn--active" : ""}`} onClick$={() => { cartOpen.value = !cartOpen.value; if (cartOpen.value) menuOpen.value = false; if (!cartOpen.value) checkoutStep.value = "cart"; }}>
-              <span class="cart-btn__label">{t("cart.mycart", locale.value)}</span>
-              {cartOpen.value ? (
+            {/* EN/FR toggle moved to the footer. */}
+            {(
+            <button class={`cart-btn ${cart.items.length > 0 ? "cart-btn--active" : ""}`} onClick$={() => { if (isCheckout.value) { try { sessionStorage.setItem("reopen-cart", "1"); } catch { /* ignore */ } nav("/"); return; } cartOpen.value = !cartOpen.value; if (cartOpen.value) menuOpen.value = false; if (!cartOpen.value) checkoutStep.value = "cart"; }}>
+              <span class="cart-btn__label cart-btn__label-full">{t("cart.mycart", locale.value)}</span>
+              <span class="cart-btn__label-short">{t("cart.short", locale.value)}</span>
+              {cartOpen.value && !isCheckout.value ? (
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
               ) : (
                 <>
@@ -1310,12 +1394,16 @@ export default component$(() => {
                 </>
               )}
             </button>
+            )}
+            {/* No logout on the public /toque page — it needs no login to view. */}
+            {!isPublicRoute.value && (
             <Form action={logoutAction} reloadDocument class="logout-form">
               <button type="submit" class="logout-btn" aria-label={t("login.logout", locale.value)}>
                 <span class="logout-btn__label">{t("login.logout", locale.value)}</span>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
               </button>
             </Form>
+            )}
             {/* Search field lives INSIDE the nav, BEFORE the hamburger. On tablet
                 it absolutely overlays the nav (the buttons stay visibility:hidden
                 to hold the width → no shift); on mobile it's an in-flow flex
@@ -1328,15 +1416,17 @@ export default component$(() => {
                   type="text"
                   class="site-header__search-input"
                   aria-label="Search apparel"
-                  placeholder={narrowSearch.value ? t("search.placeholder.short", locale.value) : t("search.placeholder", locale.value)}
+                  placeholder={narrowSearch.value ? "" : t("search.placeholder", locale.value)}
                   value={searchValue.value}
                   onInput$={(_, el) => {
                     searchValue.value = el.value;
-                    // With the catalog on the page (home / apparel listing), relay
-                    // keystrokes to it for live filtering. On a page without a
-                    // catalog (e.g. a product page) typing just fills the field —
-                    // nothing moves until Enter (see below).
-                    if (document.querySelector(".home-catalog")) {
+                    // Live-filter only when the catalog GRID is the current view.
+                    // The catalog stays mounted on a product page (PDP mode), so a
+                    // "is .home-catalog present" check is true there too and would
+                    // move the sidebar while the grid isn't even shown. Gate on the
+                    // route instead (grid == home "/"); on a PDP, typing only fills
+                    // the field — nothing moves until Enter (see below).
+                    if (loc.url.pathname.replace(/\/+$/, "") === "") {
                       window.dispatchEvent(new CustomEvent("apparel-search", { detail: el.value }));
                     }
                   }}
@@ -1345,15 +1435,26 @@ export default component$(() => {
                       e.preventDefault();
                       // Close the menu takeover so the filtered products are visible
                       // (searching from inside the open menu otherwise did nothing).
+                      // Flag the close as a search commit so the scroll-lock release
+                      // lands on the results instead of restoring the scrolled-down
+                      // position the menu was opened at.
+                      menuSearchScrollTop.value = true;
                       menuOpen.value = false;
-                      if (document.querySelector(".home-catalog")) {
+                      if (loc.url.pathname.replace(/\/+$/, "") === "") {
+                        // On the grid: commit the live-filtered results in place.
                         window.dispatchEvent(new CustomEvent("apparel-search", { detail: el.value }));
                         window.dispatchEvent(new CustomEvent("apparel-search-commit"));
                       } else {
-                        // No catalog here (product page): Enter takes the user to the
-                        // listing, swapping the breadcrumb bar for the tabs + grid,
-                        // with the typed term carried along in ?q=.
-                        nav(`/apparel/?q=${encodeURIComponent(el.value)}`);
+                        // On a product page: apply the search to the catalog (kept
+                        // mounted by the shared shell) FIRST, then swap to the grid
+                        // so it opens straight on the results. A ?q= navigation
+                        // wouldn't work here — the mount-time query handler doesn't
+                        // re-run when the already-mounted catalog switches out of
+                        // PDP mode, which left the first Enter showing the previous
+                        // category and needing a second Enter.
+                        window.dispatchEvent(new CustomEvent("apparel-search", { detail: el.value }));
+                        window.dispatchEvent(new CustomEvent("apparel-search-commit"));
+                        nav("/");
                       }
                     }
                     if (e.key === "Escape") { searchValue.value = ""; window.dispatchEvent(new CustomEvent("apparel-search", { detail: "" })); searchOpen.value = false; }
@@ -1385,7 +1486,6 @@ export default component$(() => {
                 (like the cart button), so this strip carries no redundant close. */}
             <div class="nav-drawer__header">
               <Link href="/" class="nav-drawer__title" onClick$={() => { menuOpen.value = false; requestAnimationFrame(() => window.scrollTo(0, 0)); }}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
                 {t("nav.home", locale.value)}
               </Link>
               {/* Language toggle in the middle of the bar — an inline icon + FR/EN
@@ -1405,38 +1505,51 @@ export default component$(() => {
             </div>
             <div class="nav-drawer__links">
               {loginType.value === "tech" && (
-                <Link href="/apparel/" class={`nav-drawer__link ${loc.url.pathname.startsWith("/apparel") ? "active" : ""}`} onClick$={() => { menuOpen.value = false; window.dispatchEvent(new CustomEvent("select-category", { detail: "Work Wear" })); }}>
+                <Link href="/" class={`nav-drawer__link ${(!loc.url.pathname.startsWith("/privacy") && !loc.url.pathname.startsWith("/checkout")) ? "active" : ""}`} onClick$={() => { menuOpen.value = false; window.dispatchEvent(new CustomEvent("select-category", { detail: "Work Wear" })); }}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4M16 2v4M4 6h16v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6z"/><path d="M4 6l-2 4v2h4V8"/><path d="M20 6l2 4v2h-4V8"/></svg>
                   {t("cat.Work Wear", locale.value)}
                 </Link>
               )}
               {loginType.value === "safety" && (
-                <Link href="/apparel/" class={`nav-drawer__link ${loc.url.pathname.startsWith("/apparel") ? "active" : ""}`} onClick$={() => { menuOpen.value = false; window.dispatchEvent(new CustomEvent("select-category", { detail: "Flame Resistant" })); }}>
+                <Link href="/" class={`nav-drawer__link ${(!loc.url.pathname.startsWith("/privacy") && !loc.url.pathname.startsWith("/checkout")) ? "active" : ""}`} onClick$={() => { menuOpen.value = false; window.dispatchEvent(new CustomEvent("select-category", { detail: "Flame Resistant" })); }}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z"/><path d="M9 12l2 2 4-4"/></svg>
                   {t("cat.Flame Resistant", locale.value)}
                 </Link>
               )}
               {loginType.value !== "tech" && (() => {
-                // Derive straight from the tab list (CLOTHING_CATEGORIES minus
-                // "All") + its icon map, so the menu's categories, order and
-                // labels always mirror the tab bar and can't drift (they used to
-                // be a hardcoded mn2 list that still carried Office Welcome Kit).
-                const NAV_CATS = CLOTHING_CATEGORIES
-                  .filter((c) => c !== "All")
-                  .map((cat) => ({ cat, icon: CATEGORY_ICONS[cat] || "" }));
-                // The catalog groups the Safety Boots / Safety Shoes data
-                // categories under a "Footwear" tab; every other tab is a direct
-                // category match.
+                // Derived from the portal-aware category list the catalog
+                // publishes to SecondaryBarContext (barVisibleCategories) — so the
+                // menu's categories always match the tab bar, and a portal with no
+                // products in a category (e.g. Labourers with no Headwear) drops it
+                // here too. "All" is the tab bar's show-everything pill, not a
+                // drawer section, so it's filtered out. Icons + labels come from
+                // the same shared source the tabs use (CATEGORY_ICONS /
+                // categoryLabel), so the two can never drift apart.
+                const NAV_CATS = barVisibleCategories.value
+                  .filter((cat) => cat !== "All")
+                  .map((cat) => ({ cat, icon: CATEGORY_ICONS[cat] || "", label: categoryLabel(cat, locale.value) }));
                 const catMatches = (pCat: string, tabCat: string) =>
                   tabCat === "Footwear"
                     ? (pCat === "Safety Boots" || pCat === "Safety Shoes")
                     : pCat === tabCat;
+                // If the menu is opened from a product page (/<sku>/), pre-open the
+                // accordion on that product's category so the drawer lands already
+                // focused where the user is (the open item gets the green selected
+                // state too). The drawer is re-created each time it opens, so this
+                // initial value is recomputed per open. Collapses to the tab-bar
+                // category: footwear SKUs map to the "Footwear" section.
+                const pdpSku = loc.url.pathname.replace(/^\/+|\/+$/g, "");
+                const pdpProduct = pdpSku ? allProducts.find((p) => p.sku === pdpSku) : undefined;
+                const pdpTabCat = pdpProduct
+                  ? (pdpProduct.category === "Safety Boots" || pdpProduct.category === "Safety Shoes"
+                      ? "Footwear"
+                      : pdpProduct.category)
+                  : undefined;
+                const openCat = pdpTabCat && NAV_CATS.some((c) => c.cat === pdpTabCat) ? pdpTabCat : undefined;
                 return (
-                  <Accordion.Root class="nav-drawer__accordion" collapsible>
+                  <Accordion.Root class="nav-drawer__accordion" collapsible value={openCat}>
                     {NAV_CATS.map((c) => {
-                      const items = allProducts
-                        .filter((p) => !isHiddenSku(p.sku) && catMatches(p.category, c.cat))
-                        .map((p) => portalizeProduct(p, loginType.value));
+                      const items = allProducts.filter((p) => catMatches(p.category, c.cat));
                       return (
                         <Accordion.Item key={c.cat} value={c.cat} class="nav-drawer__cat">
                           <Accordion.Header as="h3">
@@ -1454,12 +1567,12 @@ export default component$(() => {
                                     e.stopPropagation();
                                     menuOpen.value = false;
                                     window.dispatchEvent(new CustomEvent("select-category", { detail: c.cat }));
-                                    await nav(`/apparel/#${c.cat.toLowerCase().replace(/\s+/g, "-")}`);
+                                    await nav(`/#${c.cat.toLowerCase().replace(/\s+/g, "-")}`);
                                   }
                                 }}
                               >
                                 <span class="nav-drawer__cat-icon" dangerouslySetInnerHTML={c.icon} />
-                                {categoryLabel(c.cat, locale.value)}
+                                {c.label}
                               </span>
                               <svg class="nav-drawer__cat-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
                             </Accordion.Trigger>
@@ -1468,9 +1581,16 @@ export default component$(() => {
                             {items.length === 0 ? (
                               <span class="nav-drawer__cat-empty">—</span>
                             ) : items.map((p) => (
-                              <a key={p.sku} href={`/apparel/${p.sku}/`} class="nav-drawer__cat-item" onClick$={() => (menuOpen.value = false)}>
+                              <a key={p.sku} href={`/${p.sku}/`} class="nav-drawer__cat-item" onClick$={() => (menuOpen.value = false)}>
                                 <img src={p.img} alt="" width="24" height="24" class="nav-drawer__cat-item-img" loading="lazy" decoding="async" />
-                                {p.name.replace(/#\S+/g, '').replace(/\s*-\s*$/, '').trim()}
+                                <span class="nav-drawer__cat-item-name">{p.name.replace(/#\S+/g, '').replace(/\s*-\s*$/, '').trim()}</span>
+                                {p.colors && p.colors.length > 0 && (
+                                  <span class="nav-drawer__cat-item-swatches" aria-hidden="true">
+                                    {sortColorsWhiteLast(p.colors).slice(0, 5).map((c) => (
+                                      <span key={c} class="nav-drawer__cat-item-swatch" style={{ background: c }} />
+                                    ))}
+                                  </span>
+                                )}
                               </a>
                             ))}
                           </Accordion.Content>
@@ -1497,19 +1617,19 @@ export default component$(() => {
           <div class="site-footer__col">
           {loginType.value === "safety" && (
           <nav class="site-footer__links">
-            <Link href="/apparel/#fr" onClick$={(e) => { if (/^\/apparel\/?$/.test(loc.url.pathname)) { e.preventDefault(); } window.dispatchEvent(new CustomEvent("select-category", { detail: "Flame Resistant" })); const headerH = stickyTop(); const catalog = document.querySelector('.home-catalog'); if (catalog) { const top = catalog.getBoundingClientRect().top + window.scrollY - headerH + 2; window.scrollTo({ top, behavior: 'instant' }); } }}>{t("cat.Flame Resistant", locale.value)}</Link>
-            <Link href="/apparel/#shirts" onClick$={(e) => { if (/^\/apparel\/?$/.test(loc.url.pathname)) { e.preventDefault(); } window.dispatchEvent(new CustomEvent("select-category", { detail: "Shirts" })); const headerH = stickyTop(); const catalog = document.querySelector('.home-catalog'); if (catalog) { const top = catalog.getBoundingClientRect().top + window.scrollY - headerH + 2; window.scrollTo({ top, behavior: 'instant' }); } }}>{t("cat.Shirts", locale.value)}</Link>
-            <Link href="/apparel/#hats" onClick$={(e) => { if (/^\/apparel\/?$/.test(loc.url.pathname)) { e.preventDefault(); } window.dispatchEvent(new CustomEvent("select-category", { detail: "Hats" })); const headerH = stickyTop(); const catalog = document.querySelector('.home-catalog'); if (catalog) { const top = catalog.getBoundingClientRect().top + window.scrollY - headerH + 2; window.scrollTo({ top, behavior: 'instant' }); } }}>{t("cat.Hats", locale.value)}</Link>
+            <Link href="/#fr" onClick$={(e) => { if (loc.url.pathname === "/") { e.preventDefault(); } window.dispatchEvent(new CustomEvent("select-category", { detail: "Flame Resistant" })); const headerH = stickyTop(); const catalog = document.querySelector('.home-catalog'); if (catalog) { const top = catalog.getBoundingClientRect().top + window.scrollY - headerH + 2; window.scrollTo({ top, behavior: 'instant' }); } }}>{t("cat.Flame Resistant", locale.value)}</Link>
+            <Link href="/#shirts" onClick$={(e) => { if (loc.url.pathname === "/") { e.preventDefault(); } window.dispatchEvent(new CustomEvent("select-category", { detail: "Shirts" })); const headerH = stickyTop(); const catalog = document.querySelector('.home-catalog'); if (catalog) { const top = catalog.getBoundingClientRect().top + window.scrollY - headerH + 2; window.scrollTo({ top, behavior: 'instant' }); } }}>{t("cat.Shirts", locale.value)}</Link>
+            <Link href="/#hats" onClick$={(e) => { if (loc.url.pathname === "/") { e.preventDefault(); } window.dispatchEvent(new CustomEvent("select-category", { detail: "Hats" })); const headerH = stickyTop(); const catalog = document.querySelector('.home-catalog'); if (catalog) { const top = catalog.getBoundingClientRect().top + window.scrollY - headerH + 2; window.scrollTo({ top, behavior: 'instant' }); } }}>{t("cat.Hats", locale.value)}</Link>
             <Link class="site-footer__links-privacy" href="/privacy/">{t("footer.privacypolicy", locale.value)}</Link>
           </nav>
           )}
           {(loginType.value !== "tech" && loginType.value !== "safety") && (
           <nav class="site-footer__links">
-            <Link href="/apparel/#shirts" onClick$={(e) => { if (/^\/apparel\/?$/.test(loc.url.pathname)) { e.preventDefault(); } window.dispatchEvent(new CustomEvent("select-category", { detail: "Shirts" })); const headerH = stickyTop(); const catalog = document.querySelector('.home-catalog'); if (catalog) { const top = catalog.getBoundingClientRect().top + window.scrollY - headerH + 2; window.scrollTo({ top, behavior: 'instant' }); } }}>{t("cat.Shirts", locale.value)}</Link>
-            <Link href="/apparel/#jackets" onClick$={(e) => { if (/^\/apparel\/?$/.test(loc.url.pathname)) { e.preventDefault(); } window.dispatchEvent(new CustomEvent("select-category", { detail: "Jackets" })); const headerH = stickyTop(); const catalog = document.querySelector('.home-catalog'); if (catalog) { const top = catalog.getBoundingClientRect().top + window.scrollY - headerH + 2; window.scrollTo({ top, behavior: 'instant' }); } }}>{t("cat.Jackets", locale.value)}</Link>
-            <Link href="/apparel/#hats" onClick$={(e) => { if (/^\/apparel\/?$/.test(loc.url.pathname)) { e.preventDefault(); } window.dispatchEvent(new CustomEvent("select-category", { detail: "Hats" })); const headerH = stickyTop(); const catalog = document.querySelector('.home-catalog'); if (catalog) { const top = catalog.getBoundingClientRect().top + window.scrollY - headerH + 2; window.scrollTo({ top, behavior: 'instant' }); } }}>{t("cat.Hats", locale.value)}</Link>
-            <Link href="/apparel/#swag" onClick$={(e) => { if (/^\/apparel\/?$/.test(loc.url.pathname)) { e.preventDefault(); } window.dispatchEvent(new CustomEvent("select-category", { detail: "SWAG" })); const headerH = stickyTop(); const catalog = document.querySelector('.home-catalog'); if (catalog) { const top = catalog.getBoundingClientRect().top + window.scrollY - headerH + 2; window.scrollTo({ top, behavior: 'instant' }); } }}>{t("cat.SWAG", locale.value)}</Link>
-            <Link href="/apparel/#new-hire-kit" onClick$={(e) => { if (/^\/apparel\/?$/.test(loc.url.pathname)) { e.preventDefault(); } window.dispatchEvent(new CustomEvent("select-category", { detail: "New Hire Kit" })); const headerH = stickyTop(); const catalog = document.querySelector('.home-catalog'); if (catalog) { const top = catalog.getBoundingClientRect().top + window.scrollY - headerH + 2; window.scrollTo({ top, behavior: 'instant' }); } }}>{t("cat.New Hire Kit", locale.value)}</Link>
+            <Link href="/#shirts" onClick$={(e) => { if (loc.url.pathname === "/") { e.preventDefault(); } window.dispatchEvent(new CustomEvent("select-category", { detail: "Shirts" })); const headerH = stickyTop(); const catalog = document.querySelector('.home-catalog'); if (catalog) { const top = catalog.getBoundingClientRect().top + window.scrollY - headerH + 2; window.scrollTo({ top, behavior: 'instant' }); } }}>{t("cat.Shirts", locale.value)}</Link>
+            <Link href="/#jackets" onClick$={(e) => { if (loc.url.pathname === "/") { e.preventDefault(); } window.dispatchEvent(new CustomEvent("select-category", { detail: "Jackets" })); const headerH = stickyTop(); const catalog = document.querySelector('.home-catalog'); if (catalog) { const top = catalog.getBoundingClientRect().top + window.scrollY - headerH + 2; window.scrollTo({ top, behavior: 'instant' }); } }}>{t("cat.Jackets", locale.value)}</Link>
+            <Link href="/#hats" onClick$={(e) => { if (loc.url.pathname === "/") { e.preventDefault(); } window.dispatchEvent(new CustomEvent("select-category", { detail: "Hats" })); const headerH = stickyTop(); const catalog = document.querySelector('.home-catalog'); if (catalog) { const top = catalog.getBoundingClientRect().top + window.scrollY - headerH + 2; window.scrollTo({ top, behavior: 'instant' }); } }}>{t("cat.Hats", locale.value)}</Link>
+            <Link href="/#swag" onClick$={(e) => { if (loc.url.pathname === "/") { e.preventDefault(); } window.dispatchEvent(new CustomEvent("select-category", { detail: "SWAG" })); const headerH = stickyTop(); const catalog = document.querySelector('.home-catalog'); if (catalog) { const top = catalog.getBoundingClientRect().top + window.scrollY - headerH + 2; window.scrollTo({ top, behavior: 'instant' }); } }}>{t("cat.SWAG", locale.value)}</Link>
+            <Link href="/#new-hire-kit" onClick$={(e) => { if (loc.url.pathname === "/") { e.preventDefault(); } window.dispatchEvent(new CustomEvent("select-category", { detail: "New Hire Kit" })); const headerH = stickyTop(); const catalog = document.querySelector('.home-catalog'); if (catalog) { const top = catalog.getBoundingClientRect().top + window.scrollY - headerH + 2; window.scrollTo({ top, behavior: 'instant' }); } }}>{t("cat.New Hire Kit", locale.value)}</Link>
             <Link class="site-footer__links-privacy" href="/privacy/">{t("footer.privacypolicy", locale.value)}</Link>
           </nav>
           )}
@@ -1520,8 +1640,8 @@ export default component$(() => {
             </div>
             <div class="site-footer__legal-row">
               <Link class="site-footer__privacy-link" href="/privacy/">{t("footer.privacypolicy", locale.value)}</Link>
-              <button class="locale-btn locale-btn--footer" onClick$={toggleLocale} aria-label="Toggle language">
-                <svg class="locale-btn__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+              <button type="button" class="site-footer__locale locale-btn locale-btn--footer" onClick$={toggleLocale} aria-label="Toggle language">
+                <svg class="locale-btn__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
                 <span>{locale.value === "en" ? "Français" : "English"}</span>
               </button>
             </div>
@@ -1550,11 +1670,25 @@ export default component$(() => {
               <button class="modal__close cart-drawer__close-desktop" onClick$={() => (cartOpen.value = false)}>x</button>
             </div>
             {cart.items.length === 0 ? (
-              <div class="cart-drawer__empty">
-                <p>{t("cart.empty", locale.value)}</p>
-                <Link href="/apparel/" class="cart-drawer__back-link" onClick$={() => (cartOpen.value = false)}>{t("cart.backtoapparel", locale.value)}</Link>
+              <div class="cart-drawer__items cart-drawer__items--empty">
+                {/* Keep the same grey PRODUCT/QTY/TOTAL secondary bar the populated
+                    cart shows, so the empty cart reads as the same view with no
+                    rows rather than the header floating on the empty message. */}
+                <table class="cart-table">
+                  <thead>
+                    <tr>
+                      <th class="cart-table__th-product">{t("cart.invoice.product", locale.value)}</th>
+                      <th class="cart-table__th-qty">{t("cart.invoice.qty", locale.value)}</th>
+                      {loginType.value !== "tech" && <th class="cart-table__th-total"><span class="cart-table__th-qty-inline">{t("cart.invoice.qty", locale.value)} / </span>{t("cart.invoice.total", locale.value)}</th>}
+                    </tr>
+                  </thead>
+                </table>
+                <div class="cart-drawer__empty">
+                  <p>{t("cart.empty", locale.value)}</p>
+                  <Link href="/" class="cart-drawer__back-link" onClick$={() => (cartOpen.value = false)}>{t("cart.backtoapparel", locale.value)}</Link>
+                </div>
               </div>
-            ) : checkoutStep.value === "cart" ? (
+            ) : (
               <>
                 <div class="cart-drawer__items">
                   <table class="cart-table">
@@ -1572,10 +1706,13 @@ export default component$(() => {
                             <div class="cart-table__product-row">
                             <img src={item.img} alt={item.name} width="40" height="30" class="cart-table__img" />
                             <div>
-                            <Link href={item.sku ? `/apparel/${item.sku}/` : "/apparel/"} class="cart-table__name-link">{stripColorSuffix(item.name)}</Link>
+                            <Link href={item.sku ? `/${item.sku}/` : "/"} class="cart-table__name-link">{stripColorSuffix(item.name)}</Link>
                             <div class="cart-table__meta">
                               {item.color && item.color.startsWith("#") && <span class="cart-table__swatch" style={{ background: item.color }} aria-hidden="true" />}
                               <span>{item.color ? `${item.color.startsWith("#") ? colorName(item.color, locale.value) : item.color} / ` : ""}{item.size}</span>
+                              {(item as any).logoPosition && (
+                                <span class="cart-table__logo-meta">(Logo: {(item as any).logoPosition}{(item as any).logoStyle ? ` · ${(item as any).logoStyle}` : ""})</span>
+                              )}
                             </div>
                             </div>
                             </div>
@@ -1629,207 +1766,6 @@ export default component$(() => {
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
                     {t("cart.checkout", locale.value)}
                   </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <div class="cart-drawer__details-step">
-                  <button class="cart-drawer__back-btn" onClick$={() => { checkoutStep.value = "cart"; }}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
-                    {t("cart.backtocart", locale.value)}
-                  </button>
-                  <Collapsible.Root class="cart-drawer__summary" bind:open={summaryOpen}>
-                    <Collapsible.Trigger class="cart-drawer__checkout-title">
-                      {t("cart.ordersummary", locale.value)} — {cartCount.value} {cartCount.value !== 1 ? t("cart.items", locale.value) : t("cart.item", locale.value)}
-                    </Collapsible.Trigger>
-                    <Collapsible.Content>
-                      <div class="cart-drawer__summary-list">
-                        {cart.items.map((item) => (
-                          <div key={`${item.name}-${item.size}`} class="cart-drawer__summary-item">
-                            <span>
-                              {item.color && item.color.startsWith("#") && <span class="cart-drawer__summary-swatch" style={{ background: item.color }} aria-hidden="true" />}
-                              {item.quantity}x {stripColorSuffix(item.name)}{(item.color || item.size) ? ` — ${item.color ? (item.color.startsWith("#") ? colorName(item.color, locale.value) : item.color) : ""}${item.color && item.size ? " / " : ""}${item.size || ""}` : ""}
-                            </span>
-                            {loginType.value !== "tech" && <span>${(((Number(item.price) || 0) * item.quantity)).toFixed(2)}</span>}
-                          </div>
-                        ))}
-                        {loginType.value !== "tech" && (
-                          <>
-                            <div class="cart-drawer__summary-item cart-drawer__summary-total">
-                              <span>{t("cart.invoice.subtotal", locale.value)}</span>
-                              <span>${subtotal.value.toFixed(2)}</span>
-                            </div>
-                            {empProvince.value ? (
-                              <>
-                                <div class="cart-drawer__summary-item">
-                                  <span>{taxLabel.value}</span>
-                                  <span>${(taxAmount.value ?? 0).toFixed(2)}</span>
-                                </div>
-                                <div class="cart-drawer__summary-item cart-drawer__summary-total">
-                                  <span>{t("cart.invoice.total", locale.value)}</span>
-                                  <span>${orderTotal.value.toFixed(2)}</span>
-                                </div>
-                              </>
-                            ) : (
-                              <div class="cart-drawer__summary-item">
-                                <span>+ {t("cart.invoice.tax", locale.value)}</span>
-                                <span>—</span>
-                              </div>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    </Collapsible.Content>
-                  </Collapsible.Root>
-                  <div class="checkout-modal__form">
-                    <h3 class="checkout-modal__form-title">{t("cart.orderdetails", locale.value)}</h3>
-                    <div class="checkout-modal__row">
-                      <div class={`checkout-modal__field ${formTouched.value && !empFirstName.value ? "checkout-modal__field--error" : ""}`}>
-                        <label>{t("cart.firstname", locale.value)}</label>
-                        <input
-                          type="text"
-                          value={empFirstName.value}
-                          onInput$={(_, el) => { empFirstName.value = el.value; formError.value = ""; }}
-                        />
-                      </div>
-                      <div class={`checkout-modal__field ${formTouched.value && !empLastName.value ? "checkout-modal__field--error" : ""}`}>
-                        <label>{t("cart.lastname", locale.value)}</label>
-                        <input
-                          type="text"
-                          value={empLastName.value}
-                          onInput$={(_, el) => { empLastName.value = el.value; formError.value = ""; }}
-                        />
-                      </div>
-                    </div>
-                    {/* Full shipping address — all required. */}
-                    <div class={`checkout-modal__field ${formTouched.value && !empAddress1.value ? "checkout-modal__field--error" : ""}`}>
-                      <label>{t("cart.address", locale.value)}</label>
-                      <input
-                        type="text"
-                        autoComplete="street-address"
-                        value={empAddress1.value}
-                        onInput$={(_, el) => { empAddress1.value = el.value; formError.value = ""; }}
-                      />
-                    </div>
-                    <div class={`checkout-modal__field ${formTouched.value && !empCity.value ? "checkout-modal__field--error" : ""}`}>
-                      <label>{t("cart.city", locale.value)}</label>
-                      <input
-                        type="text"
-                        autoComplete="address-level2"
-                        value={empCity.value}
-                        onInput$={(_, el) => { empCity.value = el.value; formError.value = ""; }}
-                      />
-                    </div>
-                    {/* Province sits directly under the name row so the
-                        tax line in the cart total updates as soon as
-                        possible — before the user fills in phone/email. */}
-                    <div class={`checkout-modal__field ${formTouched.value && !empProvince.value ? "checkout-modal__field--error" : ""}`}>
-                      <label>{t("cart.province", locale.value)}</label>
-                      <select
-                        required
-                        value={empProvince.value}
-                        onChange$={(_, el) => {
-                          empProvince.value = el.value;
-                          formError.value = "";
-                        }}
-                      >
-                        <option value="" disabled hidden>{locale.value === "fr" ? "Sélectionner…" : "Select…"}</option>
-                        <option value="AB">{t("prov.AB", locale.value)}</option>
-                        <option value="BC">{t("prov.BC", locale.value)}</option>
-                        <option value="MB">{t("prov.MB", locale.value)}</option>
-                        <option value="NB">{t("prov.NB", locale.value)}</option>
-                        <option value="NL">{t("prov.NL", locale.value)}</option>
-                        <option value="NS">{t("prov.NS", locale.value)}</option>
-                        <option value="ON">{t("prov.ON", locale.value)}</option>
-                        <option value="PE">{t("prov.PE", locale.value)}</option>
-                        <option value="QC">{t("prov.QC", locale.value)}</option>
-                        <option value="SK">{t("prov.SK", locale.value)}</option>
-                      </select>
-                    </div>
-                    <div class={`checkout-modal__field ${formTouched.value && !empPostal.value ? "checkout-modal__field--error" : ""}`}>
-                      <label>{t("cart.postal", locale.value)}</label>
-                      <input
-                        type="text"
-                        autoComplete="postal-code"
-                        value={empPostal.value}
-                        onInput$={(_, el) => { empPostal.value = el.value; formError.value = ""; }}
-                      />
-                    </div>
-                    <div class={`checkout-modal__field ${formTouched.value && !empEmail.value ? "checkout-modal__field--error" : ""}`}>
-                      <label>{t("cart.email", locale.value)}</label>
-                      <input
-                        type="email"
-                        value={empEmail.value}
-                        onInput$={(_, el) => { empEmail.value = el.value; formError.value = ""; }}
-                      />
-                    </div>
-                    <div class={`checkout-modal__field ${formTouched.value && !empPhone.value ? "checkout-modal__field--error" : ""}`}>
-                      <label>{t("cart.phone", locale.value)}</label>
-                      <input
-                        type="tel"
-                        value={empPhone.value}
-                        onInput$={(_, el) => { empPhone.value = el.value; formError.value = ""; }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* ---- Payment: 50/50 split ---- */}
-                  {/* Every order is split: the customer pays half by credit card
-                      now (Stripe), and the signed-in portal's company is invoiced
-                      the other half (reconciled to QuickBooks later). No method to
-                      pick — this panel just shows the split before the card step. */}
-                  <div class="checkout-modal__pay">
-                    <h3 class="checkout-modal__form-title">{t("pay.title", locale.value)}</h3>
-                    <div class="checkout-modal__pay-header">
-                      <p class="checkout-modal__pay-note">{t("pay.split.note", locale.value)} {companyName.value}</p>
-                      <span class="checkout-modal__pay-pickup">{t("cart.pickup", locale.value)}</span>
-                    </div>
-                    <div class="checkout-modal__split">
-                      <div class="checkout-modal__split-row">
-                        <span class="checkout-modal__split-label">
-                          {t("pay.split.paynow", locale.value)}
-                          <span class="checkout-modal__split-badge">{t("pay.split.half", locale.value)}</span>
-                        </span>
-                        <span class="checkout-modal__split-amt">
-                          {empProvince.value ? `$${customerPay.value.toFixed(2)}` : "—"}
-                        </span>
-                      </div>
-                      <div class="checkout-modal__split-row">
-                        <span class="checkout-modal__split-label">
-                          {t("pay.split.company", locale.value)} {companyName.value}
-                          <span class="checkout-modal__split-badge">{t("pay.split.half", locale.value)}</span>
-                        </span>
-                        <span class="checkout-modal__split-amt checkout-modal__split-amt--muted">
-                          {empProvince.value ? `$${companyPay.value.toFixed(2)}` : "—"}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                {formError.value && (
-                  <div class="cart-drawer__error" role="alert">{formError.value}</div>
-                )}
-                <div class="cart-drawer__footer">
-                  <span class="cart-drawer__total">
-                    {cartCount.value} {cartCount.value !== 1 ? t("cart.items", locale.value) : t("cart.item", locale.value)}{loginType.value !== "tech" && (empProvince.value ? ` — $${orderTotal.value.toFixed(2)}` : ` — $${subtotal.value.toFixed(2)} + ${t("cart.invoice.tax", locale.value).toLowerCase()}`)}
-                  </span>
-                  <button
-                    class={`btn btn--primary cart-drawer__order-btn ${!canPlaceOrder.value ? "cart-drawer__order-btn--disabled" : ""}`}
-                    disabled={!canPlaceOrder.value || submitting.value}
-                    onClick$={submitOrder}
-                  >
-                    {submitting.value ? (
-                      <>
-                        <span class="btn-spinner" aria-hidden="true" />
-                        {t("cart.placing", locale.value)}
-                      </>
-                    ) : (
-                      <>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
-                    {t("cart.continuepayment", locale.value)}
-                      </>
-                    )}
-                  </button>
-                </div>
                 </div>
               </>
             )}

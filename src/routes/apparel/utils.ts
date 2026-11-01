@@ -1,16 +1,14 @@
 // Utility functions that won't be overwritten by auto-generation
 
-// SKUs kept in the database (so orders/pricing still resolve) but hidden from
-// the storefront lineup — catalog cards, nav drawer and product detail page.
-// SG-23 = Vice Pro Plus Golf Balls, pulled from the lineup for now.
+// White (#ffffff) is always rendered after every other swatch.
+// Synergy Group: SG-23 is delisted from the storefront.
 export const HIDDEN_SKUS = new Set(["SG-23"]);
 export const isHiddenSku = (sku: string) => HIDDEN_SKUS.has(sku);
 
 const BLACK_HEXES = new Set(["#1a1a18", "#000000", "#000", "#111111", "#0a0a0a"]);
 
 // Black is always first and white (#ffffff) always last; every other swatch
-// keeps its existing (DB) order — so e.g. navy stays ahead of red. Array.sort
-// is stable in modern engines, so equal-rank colours are not reshuffled.
+// keeps its existing (DB) order (as in the original sg build).
 export function sortColorsWhiteLast(colors: readonly string[]): string[] {
   const rank = (h: string) => {
     const hex = h.toLowerCase();
@@ -21,7 +19,7 @@ export function sortColorsWhiteLast(colors: readonly string[]): string[] {
   return [...colors].sort((a, b) => rank(a) - rank(b));
 }
 
-const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL", "6XL", "7XL"];
+const SIZE_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL", "6XL", "7XL"];
 const TALL_ORDER = ["ST", "MT", "LT", "XLT", "2XLT", "3XLT", "4XLT", "5XLT"];
 const SHORT_ORDER = ["SS", "MS", "LS", "XLS", "2XLS", "3XLS", "4XLS", "5XLS"];
 
@@ -104,36 +102,4 @@ export function sizeGroups(sizes: string): string[] {
   if (short.length) groups.push(condense(short, SHORT_ORDER));
   if (tall.length) groups.push(condense(tall, TALL_ORDER));
   return groups.length ? groups : [sizes];
-}
-
-// Per-SKU variant options (Short / Regular / Tall) — the single source of truth
-// shared by the PDP size picker and the product card. Each entry maps a variant
-// label to the sizes available for that variant.
-export const VARIANT_SIZES_BY_SKU: Record<string, Record<string, string[]>> = {
-  "SG-1": { "Regular": ["S", "M", "L", "XL", "2XL", "3XL", "4XL"], "Tall": ["L", "XL", "2XL", "3XL"] },
-  "MN-3": { "Regular": ["S", "M", "L", "XL", "2XL", "3XL", "4XL"], "Tall": ["L", "XL", "2XL", "3XL", "4XL"] },
-  "CAR-11": { "Regular": ["S", "M", "L", "XL", "2XL", "3XL", "4XL"], "Tall": ["S", "M", "L", "XL", "2XL", "3XL", "4XL"] },
-  "CAR-17": { "Regular": ["S", "M", "L", "XL", "2XL", "3XL", "4XL"], "Tall": ["S", "M", "L", "XL", "2XL", "3XL", "4XL"] },
-  "MN-8": { "Short": ["M", "L", "XL", "2XL", "3XL", "4XL"], "Regular": ["S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"], "Tall": ["M", "L", "XL", "2XL", "3XL", "4XL"] },
-  "SG-20": { "Regular": ["S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"], "Tall": ["M", "L", "XL", "2XL", "3XL", "4XL"] },
-  "SG-24": { "Regular": ["S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"], "Tall": ["M", "L", "XL", "2XL", "3XL", "4XL"] },
-};
-
-// Fit ranges shown on the product card: the base size range plus any extra
-// variant fits (Short/Tall) the SKU carries, de-duped against ranges the base
-// size string already lists. Suffix S = short cut, T = tall cut.
-export function cardSizeGroups(sku: string, sizes: string): string[] {
-  const groups = sizeGroups(sizes);
-  const v = VARIANT_SIZES_BY_SKU[sku];
-  if (!v) return groups;
-  const seen = new Set(groups);
-  const add = (arr: string[] | undefined, suffix: string) => {
-    if (!arr?.length) return;
-    const s = arr.map((x) => x + suffix);
-    const r = s.length > 1 ? `${s[0]} - ${s[s.length - 1]}` : s[0];
-    if (!seen.has(r)) { seen.add(r); groups.push(r); }
-  };
-  add(v.Short, "S");
-  add(v.Tall, "T");
-  return groups;
 }

@@ -26,18 +26,13 @@ const RULES: { dir: string; maxWidth: number }[] = [
   { dir: "public/wt", maxWidth: 880 },
   { dir: "public/sku", maxWidth: 880 },
   { dir: "public/swag", maxWidth: 880 },
-  // Per-portal product shots (e.g. g2000-cf.jpg). These carry a composited
-  // brand logo whose small text must stay crisp on the PDP / retina, so they
-  // get a higher cap than plain product photos (880 re-softened the logo).
-  { dir: "public/portals", maxWidth: 1400 },
   { dir: "public", maxWidth: 1600 },
 ];
 
 const IMAGE_RE = /\.(jpe?g|png)$/i;
 // The sign texture is inlined into the CSS as a data URI; leave the source file
-// alone. Favicons are tiny and format-sensitive. The portalN.png brand logos
-// must stay crisp/full-res — never resize or re-encode them.
-const SKIP = /favicon|iron-grunge|portal[1-4]\.png/i;
+// alone. Favicons are tiny and format-sensitive.
+const SKIP = /favicon|iron-grunge/i;
 
 type Manifest = Record<string, string>;
 const manifest: Manifest = existsSync(MANIFEST)
@@ -66,9 +61,7 @@ async function optimize(path: string, maxWidth: number) {
   manifest[path] = hash(out);
 
   const webpPath = path.replace(IMAGE_RE, ".webp");
-  // Portal shots carry a crisp composited logo; give them higher webp quality.
-  const webpQuality = path.includes("public/portals") ? 90 : 80;
-  const webp = await resize().webp({ quality: webpQuality }).toBuffer();
+  const webp = await resize().webp({ quality: 80 }).toBuffer();
   writeFileSync(webpPath, webp);
 
   return { skipped: false, before: before.length, after: out.length, webp: webp.length };

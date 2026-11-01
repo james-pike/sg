@@ -1,69 +1,122 @@
-import { component$, useSignal, useComputed$, useContext, $, useVisibleTask$ } from "@builder.io/qwik";
-import { Link } from "@builder.io/qwik-city";
+import { component$, useSignal, useComputed$, useContext, $, useTask$, useVisibleTask$, useOnDocument, Slot, type QRL } from "@builder.io/qwik";
+import { useLocation, useNavigate } from "@builder.io/qwik-city";
 import { LocaleContext, t } from "../../i18n";
-import { categoryLabel, colorName } from "../../routes/apparel/products";
+import { allProducts, categoryLabel, colorName } from "../../routes/apparel/products";
 import { portalProducts } from "../../portal-images";
+import { CLOTHING_CATEGORIES, CATEGORY_ICONS } from "../../lib/categories";
 import type { Product } from "../../routes/apparel/products";
-import { sizeGroups, cardSizeGroups, sortColorsWhiteLast, isHiddenSku } from "../../routes/apparel/utils";
-import { LoginTypeContext, stickyTop } from "../../routes/layout";
-import { ProductImage } from "../product-image/product-image";
+import { sizeGroups, sortColorsWhiteLast, isHiddenSku } from "../../routes/apparel/utils";
+import { stickyTop, LoginTypeContext } from "../../routes/layout";
+import { SecondaryBarContext } from "../../context/secondary-bar";
+import { getLogoConfig } from "../../data/logo-placements";
 
-// The two desktop view modes. The toggle shows the one you'll switch TO.
-// Labels are the single source for the button text, aria-label and title.
-const VIEW_MODES: { key: number | "list"; label: string; icon: string }[] = [
-  { key: 3, label: "Gallery", icon: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>' },
-  { key: "list", label: "Catalog", icon: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="4" height="4"/><line x1="10" y1="6" x2="21" y2="6"/><rect x="3" y="10" width="4" height="4"/><line x1="10" y1="12" x2="21" y2="12"/><rect x="3" y="16" width="4" height="4"/><line x1="10" y1="18" x2="21" y2="18"/></svg>' },
+// Category list + glyphs live in a shared leaf module so the shell's menu drawer
+// uses the exact same source (see src/lib/categories.ts). Re-exported here for
+// any consumer that still imports them from the catalog.
+export { CLOTHING_CATEGORIES, CATEGORY_ICONS };
+
+// FIT (gender) sidebar facet — shown on the desktop sidebar for Carmichael.
+const SHOW_FIT_FACET = true;
+
+// Card colour preview: resolve a colour to the gallery image that depicts it,
+// using the same name→filename rule the PDP applies (see product-detail's
+// imgNorm), so multi-image-per-colour SKUs — e.g. the FootJoy / Travis Mathew
+// polos that carry front + side + back per colour — pick the right photo rather
+// than a positional imgs[i] guess. Falls back to the primary image.
+const CARD_IMG_NAME_ALIAS: Record<string, string> = {
+  "#ca7988": "heatherscooter",
+  "#1e40af": "royal",
+};
+const cardImgNorm = (color: string) =>
+  (CARD_IMG_NAME_ALIAS[color.toLowerCase()] ?? colorName(color, "en"))
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+export function imageForColor(item: Product, color: string): string {
+  const imgs = (item.imgs && item.imgs.length ? item.imgs : [item.img]) as string[];
+  const colors = (item.colors || []) as string[];
+  // colors[] and imgs[] are parallel (folded products), so map by index first.
+  // Substring matching alone is wrong when one colour's filename contains another
+  // colour's name — e.g. the grey blank "…csgreylightheatherwhite" contains
+  // "white", so clicking White would otherwise return the grey image.
+  if (colors.length === imgs.length) {
+    const i = colors.indexOf(color);
+    if (i >= 0) return imgs[i];
+  }
+  const norm = cardImgNorm(color);
+  if (norm) {
+    const hit = imgs.find((src) => src.toLowerCase().replace(/[^a-z0-9]/g, "").includes(norm));
+    if (hit) return hit;
+  }
+  return item.img;
+}
+
+// Canonical swatch DISPLAY order, independent of which colour is the default
+// image: neutrals first (black, navy, greys), then blues, greens, warm/unique
+// colours, and white always last. Keeps the swatch row consistent even when a
+// product defaults to a less-common colour (e.g. Roasted Cashew) — the default
+// only drives the card image, never the swatch order.
+const SWATCH_PRIORITY = [
+  "black",
+  "navy",
+  "charcoal", "graphite", "storm", "microchip", "grey", "gray", "silver",
+  "indigo", "eclipse", "copen", "royal", "cobalt", "sapphire", "teal", "sky", "blue",
+  "forest", "balsam", "olive", "sage", "green",
+  "khaki", "sand", "tan", "brown", "cashew", "camel",
+  "cardinal", "scooter", "red", "orange", "pink", "mauve", "purple", "yellow", "gold",
 ];
+function swatchRank(color: string): number {
+  const name = (color.startsWith("#") ? colorName(color, "en") : color).toLowerCase();
+  if (name.includes("white")) return 9999;
+  for (let i = 0; i < SWATCH_PRIORITY.length; i++) {
+    if (name.includes(SWATCH_PRIORITY[i])) return i;
+  }
+  return SWATCH_PRIORITY.length; // unknown colours: after the knowns, before white
+}
+export function swatchOrder(colors: readonly string[]): string[] {
+  return [...colors]
+    .map((c, i) => [c, i] as const)
+    .sort((a, b) => swatchRank(a[0]) - swatchRank(b[0]) || a[1] - b[1])
+    .map(([c]) => c);
+}
 
+// Per-login lineups (Electrical / Safety). Carmichael has a single catalog —
+// every login sees the full shop — so these lists are empty. Add SKU codes here
+// if a restricted lineup is ever needed; order is preserved in the grid.
+export const ELECTRICAL_SKUS: string[] = [];
+const ELECTRICAL_SKU_SET = new Set(ELECTRICAL_SKUS);
 
-// Tabs for the sg catalog — must match the category values the synergygroup
-// products actually use (see scripts/seed-synergygroup.ts), otherwise a tab
-// filters to an empty list. Add "SWAG" etc. back here when such products exist.
-// "Accessories" was dropped: its only product (SG-23 Vice golf balls) is hidden,
-// so the tab would render empty. Re-add it if an accessory SKU ships again.
-export const CLOTHING_CATEGORIES = ["All", "T-Shirts", "Polos", "Jackets", "Sweaters", "Headwear", "Safety"];
-
-// Safety catalog: every MNFR-* item plus a small allowlist of standard SKUs,
-// minus a deny list for FR items we don't carry yet.
-const SAFETY_SKU_PREFIX = "MNFR-";
-const SAFETY_EXTRA_SKUS = new Set(["MN-2", "MN-3", "MN-5", "MN-6"]);
-const SAFETY_HIDDEN_SKUS = new Set(["MNFR-5", "MNFR-6"]); // FR Insulated Bib & Jacket
+const SAFETY_SKUS = new Set<string>();
 export const SAFETY_CATEGORIES = ["All", "Flame Resistant", "Shirts", "Hats"];
-// Explicit display order for the Safety "All" view: FR shirt + hoodies,
-// FR pants, then the standard-SKU allowlist (short-sleeve tee,
-// long-sleeve tee, ball cap, toque).
-const SAFETY_SKU_ORDER = ["MNFR-2", "MNFR-3", "MNFR-4", "MNFR-1", "MN-3", "MN-2", "MN-5", "MN-6"];
-const isSafetyProduct = (sku: string) =>
-  !SAFETY_HIDDEN_SKUS.has(sku) && (sku.startsWith(SAFETY_SKU_PREFIX) || SAFETY_EXTRA_SKUS.has(sku));
+// Explicit display order for a Safety "All" view.
+export const SAFETY_SKU_ORDER: string[] = [];
+export const isSafetyProduct = (sku: string) => SAFETY_SKUS.has(sku);
+
+// Is a SKU part of the given login's catalogue lineup? Mirrors `baseProducts`
+// below, but as a pure function so the server-side route guard can reuse it —
+// keeping direct-URL access in lockstep with what each login can browse.
+export const isSkuInLineup = (
+  loginType: string | null,
+  product: { sku: string; category: string; portals?: string[] },
+): boolean => {
+  const { sku, category } = product;
+  if (loginType === "electrical")
+    return !!product.portals?.includes("electrical") || ELECTRICAL_SKUS.includes(sku);
+  if (loginType === "tech") return category === "Work Wear";
+  if (loginType === "safety") return isSafetyProduct(sku);
+  // Clothing / Service (default): everything except FR + Electrical-only SKUs.
+  return category !== "Flame Resistant" && !ELECTRICAL_SKUS.includes(sku);
+};
 
 // Colors hidden from catalog-card swatches (still visible on product detail page).
 const CARD_HIDDEN_COLORS = new Set(["#c0392b", "#1e40af", "#6b3fa0"]);
-
-export const CATEGORY_ICONS: Record<string, string> = {
-  "All": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>',
-  "Work Wear": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4M16 2v4M4 6h16v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6z"/><path d="M4 6l-2 4v2h4V8"/><path d="M20 6l2 4v2h-4V8"/></svg>',
-  "Jackets": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2l5 6v12a2 2 0 01-2 2h-3V12h-6v10H6a2 2 0 01-2-2V8l5-6"/><path d="M9 2a3 3 0 006 0"/><line x1="12" y1="12" x2="12" y2="22"/></svg>',
-  "Shirts": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>',
-  "Sweaters": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 3 4 6 2 9.5 5 12v9h14v-9l3-2.5L20 6l-4.5-3-1.3 1.7a3.4 3.4 0 0 1-4.4 0z"/><path d="M9 4.2c.9 1.2 4.1 1.2 5 0"/></svg>',
-  "Footwear": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h3v8l7 2.5c1.5.5 2 1.4 2 2.5v2H4V6z"/><path d="M4 18h16"/><path d="M9 12l3 1"/></svg>',
-  "Polos": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46L16 2 12 5.5 8 2 3.62 3.46a2 2 0 00-1.34 1.93v15.12a2 2 0 001.34 1.93L8 24l4-3.5L16 24l4.38-1.46a2 2 0 001.34-1.93V5.39a2 2 0 00-1.34-1.93z"/></svg>',
-  "Hats": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 00-7 7c0 3 2 5 3 6h8c1-1 3-3 3-6a7 7 0 00-7-7z"/><path d="M5 15h14"/><path d="M6 18h12"/></svg>',
-  "SWAG": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 010-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 000-5C13 2 12 7 12 7z"/></svg>',
-  "New Hire Kit": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>',
-  "Flame Resistant": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z"/><path d="M9 12l2 2 4-4"/></svg>',
-  // T-Shirts: the same tee silhouette as "Shirts" above (the current tab name).
-  "T-Shirts": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>',
-  // Headwear: the same cap silhouette as "Hats" above (the current tab name).
-  "Headwear": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 00-7 7c0 3 2 5 3 6h8c1-1 3-3 3-6a7 7 0 00-7-7z"/><path d="M5 15h14"/><path d="M6 18h12"/></svg>',
-  // Safety: a hard hat — dome, brim and top ridge.
-  "Safety": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h18"/><path d="M6 18v-4a6 6 0 0 1 12 0v4"/><path d="M12 6V4"/><path d="M9.5 4h5"/></svg>',
-  // Accessories: a price tag.
-  "Accessories": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>',
-};
+// SKUs exempt from CARD_HIDDEN_COLORS: products where a normally-decluttered
+// accent colour (e.g. red) is a first-class option and must show on the card.
+const CARD_SHOW_ALL_COLORS = new Set<string>();
+const EMPTY_COLOR_SET = new Set<string>();
 
 // Longer category names shown ONLY in the desktop sidebar column; mobile/tablet
 // tabs keep the short cat.* labels (see the --short/--full spans + CSS).
-const FULL_CAT_KEYS: Record<string, string> = {};
+export const FULL_CAT_KEYS: Record<string, string> = {};
 
 // Search matcher for name/sku/category, with a simple plural fallback so
 // "boots" still hits "Safety Boot" (names are singular, and the footwear
@@ -75,7 +128,7 @@ function matchesQuery(p: Product, q: string): boolean {
 }
 
 // Return the category of the FIRST product that matches the search, so its tab
-// can be highlighted as active (matches the cm storefront). "All" if nothing
+// can be highlighted as active. "All" if nothing
 // matches or the query is empty.
 function categoryForQuery(query: string, products: Product[]): string {
   const q = query.trim().toLowerCase();
@@ -87,7 +140,7 @@ function categoryForQuery(query: string, products: Product[]): string {
 // ---- Filter-sidebar facets (desktop) ----
 // The data has no explicit gender/fit field, so derive it from the name.
 // Check "women"/"ladies" first: "women's" contains "men's" as a substring.
-function genderOf(p: Product): string {
+export function genderOf(p: Product): string {
   const n = p.name.toLowerCase();
   if (/\bwomen['’]?s?\b|ladies/.test(n)) return "Women";
   if (/\bmen['’]?s?\b/.test(n)) return "Men";
@@ -121,42 +174,38 @@ function sizesOf(p: Product): string[] {
 // Brands carried, in sidebar display order. A brand must be listed here to show
 // up as a filter (the facet list is BRAND_LIST ∩ brands-present).
 const BRAND_LIST = [
-  // Clothing brands first...
-  "Canada Sportswear", "Carhartt", "Champion", "Coal Harbour", "Core 365",
-  "CX2", "Flexfit", "FootJoy", "Gildan", "Harriton", "Scout", "Sportsman",
-  "Trimark", "Under Armour", "Wilson", "Yeti",
-  // ...then non-clothing brands (bags, golf, towels, tech, headwear), Cap America last.
-  "2 Buds", "Nexgen", "Nomad", "Srixon", "Vice Golf", "Tranzip", "Cap America",
+  // Clothing brands first.
+  "Atlas", "Bulwark", "Carhartt", "Coal Harbour", "Flexfit", "FootJoy",
+  "Gildan", "Harriton", "Pioneer", "Roots", "Travis Mathew", "Trimark",
+  "Under Armour", "Viking",
+  // ...then non-clothing brands (bags, golf, towels, tech, headwear).
+  "DML", "Nexgen", "Nomad", "Srixon", "Survivor", "Titleist", "Tranzip", "Wilson",
+  "Cap America",
+  // Yeti (drinkware/coolers) and 2 Buds (earbuds) pinned last per request.
+  "Yeti", "2 Buds",
 ];
-// Brand overrides for products whose brand isn't in the display name (identified
-// from the product spec). Everything else is matched by name against BRAND_LIST.
+// Carmichael brand overrides (garmentBrand from the SKU-manager data) for
+// products whose brand isn't in the display name. Everything else is matched by
+// name against BRAND_LIST (e.g. Coal Harbour, Roots, Viking, Gildan, Harriton,
+// Atlas, Srixon, Wilson, Nomad, Survivor all carry the brand in the name).
 const BRAND_BY_SKU: Record<string, string> = {
-  "MN-3": "Gildan", // 6oz US cotton, 18 singles, no optical brighteners, tear-away label
-  "MN-5": "Cap America", // Cap America supplier; Flexfit 110 trucker style
-
-  "MN-11": "FootJoy", // Men's Speckle Print Polo
-  "MN-12": "FootJoy", // Women's Speckle Print Polo
-  "MN-29": "Nexgen",  // Microfiber Waffle Towel
-  "MN-24": "2 Buds", // 2 Buds Pro Wireless ANC Earbuds (ANC = feature, not brand)
-
-  // Synergy Group SKUs whose brand isn't in the display name (from the product
-  // spec / seed-synergygroup.ts). Champion (SG-13) and Sportsman (SG-18) match
-  // by name, so they need no override.
-  "SG-7": "Core 365",          // Optimum #88194 dress shirt
-  "SG-8": "Canada Sportswear", // CSW 24/7 "Vault" #L00550
-  "SG-9": "Harriton",          // Advantage Snag Protection #M748
-  "SG-10": "Canada Sportswear", // CSW 24/7 "Flux" #L00545
-  "SG-11": "Canada Sportswear", // CSW 24/7 "Surfer" #L00555
-  "SG-12": "Scout",             // Hi-Vis "Scout" #L01150 vest (shown as Scout, not the CX2 maker)
-  // SG-14 Flexfit Embroidered Cap (#i8502) carries "Flexfit" in the name, so it
-  // matches the Flexfit facet by name and needs no override.
-  "SG-16": "Harriton",          // Advantage IL SS work shirt #M585
-  "SG-17": "Harriton",          // Advantage IL workshirt #M585L
-  // SG-19 DryBlend (Gildan) + SG-20/SG-24 (Carhartt) all carry their brand in the
-  // display name, so they match by name and need no override.
-  "SG-21": "Core 365",          // Operate LS twill shirt #88193
-  "SG-22": "Trimark",           // Dade SS polo #M-DADE
-  "SG-23": "Vice Golf",         // Vice Pro Plus Golf Balls (12)
+  "CAR-3": "Under Armour",  // Men's UA Tech Polo
+  "CAR-27": "Under Armour", // Women's UA Tech Polo
+  "CAR-38": "Trimark",      // Stirling Short Sleeve Shirt
+  "CAR-40": "Trimark",      // Wilshire Long Sleeve Shirt
+  "CAR-21": "Flexfit",      // Embroidered Cap
+  "CAR-36": "Nexgen",       // Microfiber Waffle Towel (SKU-manager: "Nexgen Golf")
+  "CAR-12": "Carhartt",     // FR Canvas Work Pant Shadow
+  "CAR-11": "Carhartt",     // Carhartt Flame-Resistant Classic Twill Shirt
+  "CAR-15": "Pioneer",      // Pioneer FR Cotton Hoodie
+  "CAR-16": "Bulwark",      // Men's Bulwark Classic Lightweight FR LS Polo
+  "CAR-18": "DML",          // Carmichael Knit Toque
+  "CAR-43": "DML",          // Knit Toque with Cuff
+};
+// Shorter titles shown on the GALLERY CARD only (the PDP keeps the full name).
+const CARD_TITLE_OVERRIDE: Record<string, string> = {
+  "CAR-16": "Men's Bulwark Lightweight FR LS Polo", // drop "Classic" on the card
+  "CAR-10": "Viking Professional Journeyman Bib",  // drop "Insulated" on the card
 };
 function brandOf(p: Product): string | null {
   if (BRAND_BY_SKU[p.sku]) return BRAND_BY_SKU[p.sku];
@@ -166,7 +215,7 @@ function brandOf(p: Product): string | null {
 }
 // Scroll the product grid up so it pins just below the sticky tab bar, so the
 // first results aren't hidden under it. Used by the category tabs and by search
-// (auto-position, mirroring the cm storefront).
+// (auto-position).
 function scrollProductsBelowBar() {
   const isDesktop = window.innerWidth > 1024;
   const headerH = stickyTop();
@@ -179,11 +228,16 @@ function scrollProductsBelowBar() {
     // more than once. A stale constant here doesn't fail loudly — it just
     // parks the grid a few px under the tab bar, which reads as the bar
     // getting shorter on every tab switch.
-    // stickyTop() is the header's pinned BOTTOM edge, so the tab bar's height
-    // is all that's left to add. (offsetHeight on the header would miss the
-    // 4px the header is pinned down by on desktop.)
+    // Pin the grid to the tab bar's REAL pinned bottom = its own resolved `top`
+    // plus its height. The bar pins at var(--wt-header-pin) - 1px on the home
+    // route (a 1px seam overlap with the header), which is 1px ABOVE stickyTop()
+    // (the header's bottom edge). Reconstructing barsBottom from stickyTop()
+    // overshot by that 1px, landing the scroll a hair short of the pin — so the
+    // bar un-stuck a fraction on every tab click (the visible desktop shift).
+    // Reading the bar's own top absorbs the seam no matter how it's set.
     const bar = document.querySelector('.home-catalog__header') as HTMLElement | null;
-    const barsBottom = headerH + (bar?.offsetHeight ?? 50);
+    const barPin = bar ? (parseFloat(getComputedStyle(bar).top) || headerH) : headerH;
+    const barsBottom = barPin + (bar?.offsetHeight ?? 50);
     const gridTop = grid ? grid.getBoundingClientRect().top + window.scrollY - barsBottom : 0;
     const needsScrollUp = gridTop < window.scrollY;
     window.scrollTo({ top: gridTop, behavior: needsScrollUp ? 'instant' : 'smooth' });
@@ -197,69 +251,270 @@ function scrollProductsBelowBar() {
   }
 }
 
-// Cards above the fold on a phone (2 columns): fetched eagerly so the first
-// screen isn't waiting on the lazy loader. Everything after this loads as it
-// scrolls into view — the "All" tab is 80+ products, and eager images meant
-// 80+ requests and megabytes of photos on the first paint.
-const EAGER_CARDS = 4;
+// Cards in the first visible rows are fetched eagerly so the first screen isn't
+// waiting on the lazy loader (which, on a slower production network, makes those
+// images visibly pop into their reserved squares one-by-one). 8 covers ~2 rows
+// on the desktop grid and ~4 rows on a 2-up phone. Everything past this still
+// lazy-loads on scroll — the "All" tab is 80+ products, and eager-loading all of
+// them would mean 80+ requests / megabytes of photos on first paint.
+const EAGER_CARDS = 8;
 
-const ProductCard = component$<{ item: Product; sku: string; index: number }>(({ item, sku, index }) => {
+export const ProductCard = component$<{ item: Product; sku: string; index: number; onSelect$?: QRL<(sku: string) => void> }>(({ item, sku, index, onSelect$ }) => {
   const locale = useContext(LocaleContext);
   const loginType = useContext(LoginTypeContext);
   const isTech = loginType.value === "tech";
   const eager = index < EAGER_CARDS;
 
+  // Card-level colour preview: clicking a swatch swaps the card image to that
+  // colour's photo (matched by name via imageForColor) without leaving the
+  // gallery. Reset to the primary image if a colour has no dedicated image.
+  const activeImg = useSignal(item.img);
+  // Colour currently shown on the card — the colour whose image is the default
+  // (item.img), or whatever swatch the user clicks. Passed to the PDP on navigate
+  // so it opens on the same colour the card was displaying.
+  const activeColor = useSignal(
+    (() => {
+      const idx = (item.imgs || []).indexOf(item.img);
+      return idx >= 0 ? (item.colors?.[idx] ?? "") : "";
+    })(),
+  );
+  // The colour actually SHOWN (base image + logo overlay), updated only after the
+  // new image has decoded. `activeColor` flips immediately for the swatch
+  // highlight, but for logo products the card image derives from the shown
+  // colour, so gating it on decode keeps the logo and garment in sync.
+  const shownColor = useSignal("");
+  // Logo-overlay products (FootJoy / Travis Mathew): the card shows the pre-baked
+  // front image with the default chest logo composited, following the shown
+  // colour (the baked TM fronts are logo-free).
+  const logoCfg = getLogoConfig(sku);
+  const cardLogoColor = useComputed$(() => {
+    if (!logoCfg) return null;
+    const key = (shownColor.value || sortColorsWhiteLast(item.colors || [])[0] || "").toLowerCase();
+    return logoCfg.colors[key] ?? null;
+  });
+  // Resolved name of the swatch being hovered — shown inline just right of the
+  // swatches (overlaid so it doesn't shift layout), matching the reference storefront.
+  const hoverColorName = useSignal("");
+  const nav = useNavigate();
+
+  // Warm the browser cache and fully decode a colour's photo BEFORE it's shown,
+  // so the first swatch swap doesn't flash a half-painted image (after that the
+  // HTTP cache makes every swap instant). The <picture> serves the .webp
+  // sibling, so that's what we preload — called on hover to pre-warm, and
+  // awaited on click so the image only changes once the new one is ready.
+  const preload = $((src: string) => {
+    const im = new Image();
+    im.src = src.replace(/\.(jpe?g|png)$/i, ".webp");
+    return im.decode().catch(() => {});
+  });
+
+  // Fit-to-one-line: keep the title at its full size, but scale it down just
+  // enough to avoid wrapping to a second line. If it still can't fit even at the
+  // floor, fall back to wrapping rather than clipping.
+  const nameRef = useSignal<HTMLElement>();
+  // eslint-disable-next-line qwik/no-use-visible-task
+  useVisibleTask$(({ cleanup }) => {
+    const el = nameRef.value;
+    if (!el) return;
+    const fit = () => {
+      // The title is visible from first paint (as in production); this pass only
+      // fine-tunes its size. It is never hidden, so it can't appear after the
+      // rest of the card.
+      // Phones and the narrower (tab-bar) tablet tier (<=999px): the title wraps
+      // to (up to) two lines (see .product-card__name-text in global.css). If it
+      // would spill onto a third line, scale the font down a touch so it always
+      // fits in two rows rather than truncating. At 3 columns the tablet cards
+      // are too narrow to hold long titles on one line without shrinking the
+      // text uncomfortably small, so they wrap here like the phone cards.
+      // Re-runs on resize; clear inline styles first.
+      if (window.matchMedia("(max-width: 1100px)").matches) {
+        el.style.whiteSpace = "";
+        el.style.overflow = "";
+        el.style.fontSize = "";
+        const textEl = (el.querySelector(".product-card__name-text") as HTMLElement) || el;
+        const base = parseFloat(getComputedStyle(el).fontSize);
+        let px = base;
+        // On narrow phones the cards are tiny, so a long title would otherwise
+        // shrink down to ~10–11px to fit two lines. Hold a higher floor there so
+        // titles read a bit larger; the very longest then clip at two lines
+        // (the clamp cap) instead of shrinking further. Wider phones/tablets keep
+        // the gentler floor so their (roomier) cards still show full titles.
+        const min = base * (window.innerWidth <= 400 ? 0.84 : 0.72);
+        let guard = 0;
+        while (textEl.scrollHeight > textEl.clientHeight + 1 && px > min && guard++ < 40) {
+          px -= 0.5;
+          el.style.fontSize = `${px}px`;
+        }
+        return;
+      }
+      el.style.fontSize = "";
+      el.style.whiteSpace = "nowrap";
+      el.style.overflow = "hidden";
+      const base = parseFloat(getComputedStyle(el).fontSize);
+      let px = base;
+      const min = base * 0.62;
+      let guard = 0;
+      while (el.scrollWidth > el.clientWidth + 0.5 && px > min && guard++ < 40) {
+        px -= 0.5;
+        el.style.fontSize = `${px}px`;
+      }
+      // Tablet (601–1024px): the cards are wide and the price sits inline, so
+      // grow the title to fill the space left in its slot (the row width minus
+      // the inline price) instead of leaving a small title with a lot of empty
+      // row. Capped so it stays proportionate. The name is content-sized, so we
+      // measure the available slot from the row rather than el.clientWidth.
+      if (window.matchMedia("(min-width: 601px) and (max-width: 1024px)").matches) {
+        const row = el.closest(".product-card__name-row") as HTMLElement | null;
+        const price = row ? (row.querySelector(".product-card__price-group") as HTMLElement | null) : null;
+        const gap = row ? (parseFloat(getComputedStyle(row).columnGap) || 8) : 8;
+        const avail = row ? row.clientWidth - (price ? price.offsetWidth : 0) - gap : el.clientWidth;
+        const max = base * 1.2;
+        while (el.scrollWidth <= avail - 2 && px < max && guard++ < 80) {
+          px += 0.5;
+          el.style.fontSize = `${px}px`;
+        }
+        if (el.scrollWidth > avail) {
+          px -= 0.5;
+          el.style.fontSize = `${px}px`;
+        }
+      }
+      if (el.scrollWidth > el.clientWidth + 0.5) {
+        el.style.whiteSpace = "";
+        el.style.overflow = "";
+        el.style.fontSize = "";
+      }
+    };
+    // Size and reveal synchronously on mount so the title paints at its final
+    // size in the same frame as the rest of the card. The old code only ran fit
+    // after two rAFs, so the title (opacity:0 by default) stayed blank for a
+    // couple of frames and visibly appeared after the card on every category/tab
+    // change. A single fit() call flips opacity 0→1 within one synchronous pass
+    // (no paint in between, so never a visible blank). The deferred run + the
+    // fonts.ready pass below re-measure to correct the first-load case where web
+    // fonts hadn't finished loading when this first ran.
+    const run = () => requestAnimationFrame(() => requestAnimationFrame(fit));
+    fit();
+    run();
+    if ((document as any).fonts?.ready) (document as any).fonts.ready.then(run);
+    // Only re-fit when the card's own width actually changes. On mobile,
+    // scrolling shows/hides the URL bar and fires `resize` with the width
+    // unchanged — re-fitting on those would make the title flicker (it is
+    // briefly hidden at the top of every pass) for no layout reason.
+    let lastWidth = el.clientWidth;
+    const onResize = () => {
+      const w = el.clientWidth;
+      if (w !== lastWidth) {
+        lastWidth = w;
+        run();
+      }
+    };
+    window.addEventListener("resize", onResize);
+    cleanup(() => window.removeEventListener("resize", onResize));
+  });
+
+  // Effective hidden-colour set for THIS product — empty when the SKU is exempt
+  // (so all its colours render), otherwise the global declutter set.
+  const hiddenColors = CARD_SHOW_ALL_COLORS.has(sku) ? EMPTY_COLOR_SET : CARD_HIDDEN_COLORS;
+
   const allColors = item.colors || [];
-  const shownColors = allColors.filter((c) => !CARD_HIDDEN_COLORS.has(c));
+  const shownColors = allColors.filter((c) => !hiddenColors.has(c));
   const visibleColors = sortColorsWhiteLast(shownColors.length ? shownColors : allColors);
   const singleColorName =
     visibleColors.length === 1
       ? (visibleColors[0].startsWith("#") ? colorName(visibleColors[0], locale.value) : visibleColors[0])
       : null;
-  // Title: drop the model code, the gender prefix, and — when there's a single
-  // colour — the trailing "- Colour" (it's shown beside the swatch instead).
-  let displayName = item.name.replace(/#\S+/g, "").replace(/^(men|women|ladies|unisex)['’]?s?\s+/i, "");
-  if (singleColorName) {
-    displayName = displayName.replace(new RegExp(`\\s*[-–]\\s*${singleColorName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "i"), "");
+  // The product name is authored in English, so strip the trailing "- Colour"
+  // using the ENGLISH label — singleColorName may be localized (e.g. French),
+  // which wouldn't match the English suffix and left the colour on the title.
+  const singleColorEn =
+    visibleColors.length === 1
+      ? (visibleColors[0].startsWith("#") ? colorName(visibleColors[0], "en") : visibleColors[0])
+      : null;
+  // Card title (gallery cards only — the PDP keeps the full authored name):
+  // drop the model code and the gender word anywhere (Women's/Ladies show on the
+  // sizes row below instead), abbreviate Long/Short Sleeve, and — when there's a
+  // single colour — drop the trailing "- Colour" (shown beside the swatch).
+  // A few SKUs show a shorter name on the CARD than on the PDP (e.g. without
+  // "Classic"/"Insulated") — the PDP keeps item.name in full.
+  let displayName = (CARD_TITLE_OVERRIDE[item.sku] ?? item.name)
+    .replace(/#\S+/g, "")
+    .replace(/\b(?:men|women|ladies|unisex)['’]?s?\s+/gi, "")
+    .replace(/\bLong[-\s]Sleeve\b/gi, "LS")
+    .replace(/\bShort[-\s]Sleeve\b/gi, "SS")
+    .replace(/\s{2,}/g, " ");
+  if (singleColorEn) {
+    displayName = displayName.replace(new RegExp(`\\s*[-–]\\s*${singleColorEn.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "i"), "");
   }
   displayName = displayName.trim();
 
   return (
-    <Link href={`/apparel/${sku}/`} class={`product-card product-card-link ${sku === "CAR-21" ? "product-card--cover" : ""}`}>
+    <div
+      role="link"
+      tabIndex={0}
+      style={{ cursor: "pointer" }}
+      class={`product-card product-card-link ${sku === "CAR-21" ? "product-card--cover" : ""}`}
+      onClick$={() => { try { sessionStorage.setItem("pdp-initial-color", JSON.stringify({ sku, color: activeColor.value })); } catch { /* ignore */ } if (onSelect$) onSelect$(sku); else nav(`/${sku}/`); }}
+      onKeyDown$={(e) => { if (e.key === "Enter") { try { sessionStorage.setItem("pdp-initial-color", JSON.stringify({ sku, color: activeColor.value })); } catch { /* ignore */ } if (onSelect$) onSelect$(sku); else nav(`/${sku}/`); } }}
+    >
       <div class="product-card__image">
-        <ProductImage
-          src={item.img}
-          alt={item.name}
-          width={440}
-          height={440}
-          loading={eager ? "eager" : "lazy"}
-          fetchPriority={eager ? "high" : "auto"}
-        />
+        {cardLogoColor.value ? (() => {
+          // Logo product: show the STATIC pre-baked card image (front with the
+          // default chest logo already composited — scripts/bake-card-logos.ts),
+          // not a live overlay. The logo is always on the garment and never pops
+          // in after a colour switch. Keyed by src so a colour swap repaints the
+          // already-decoded image in place (the swatch handler decodes first).
+          const cardSrc = cardLogoColor.value.views.front.src.replace(/\.webp$/i, "-logo.webp");
+          return (
+            <picture key={cardSrc}>
+              <img
+                src={cardSrc}
+                alt={item.name}
+                width={440}
+                height={440}
+                loading={eager ? "eager" : "lazy"}
+                fetchPriority={index < 4 ? "high" : "auto"}
+                decoding="async"
+              />
+            </picture>
+          );
+        })() : (
+          /* Bound directly to the activeImg signal so a swatch click updates the
+             src in place (a nested component wouldn't react to the prop change). */
+          <picture>
+            {activeImg.value.replace(/\.(jpe?g|png)$/i, ".webp") !== activeImg.value && (
+              <source srcset={activeImg.value.replace(/\.(jpe?g|png)$/i, ".webp")} type="image/webp" />
+            )}
+            <img
+              src={activeImg.value}
+              alt={item.name}
+              width={440}
+              height={440}
+              loading={eager ? "eager" : "lazy"}
+              fetchPriority={index < 4 ? "high" : "auto"}
+              decoding="async"
+            />
+          </picture>
+        )}
       </div>
       <div class="product-card__info">
         <div class="product-card__name-row">
-          <div class="product-card__name">
-            {(() => {
-              const g = genderOf(item);
-              // Desktop-only gender prefix on the title (CSS hides it below 1025
-              // and hides the sizes-row gender span above it). Mobile/tablet keep
-              // the gender in the sizes row exactly as before.
-              return g === "Men" || g === "Women" ? (
-                <span class="product-card__name-gender">{t(g === "Men" ? "gender.mens" : "gender.womens", locale.value)} </span>
-              ) : null;
-            })()}
+          <div class="product-card__name" ref={nameRef}>
+            {/* Gender moved off the title into the sizes row ("Women's XS - 3XL"). */}
             <span class="product-card__name-text">{displayName}</span>
             <span class="product-card__name-code">{(item.name.match(/#\S+/) || [''])[0]}</span>
           </div>
           <div class="product-card__price-group">
             {!isTech && (() => {
-              // Card prices show whole dollars with no ".00" (e.g. $8), but keep
-              // two decimals when the price has cents (e.g. $12.50). The PDP keeps
-              // the exact price regardless.
               const p = Number(item.price) || 0;
-              const priceStr = Number.isInteger(p) ? String(p) : p.toFixed(2);
+              const dollars = Math.floor(p);
+              const cents = Math.round((p - dollars) * 100).toString().padStart(2, "0");
               return (
-                <div class="product-card__price">${priceStr}</div>
+                <div class="product-card__price">
+                  ${dollars}
+                  {cents !== "00" && (
+                    <span class="product-card__price-cents">.{cents}</span>
+                  )}
+                </div>
               );
             })()}
           </div>
@@ -278,45 +533,84 @@ const ProductCard = component$<{ item: Product; sku: string; index: number }>(({
           <div class="product-card__color-size-row">
             {(() => {
               const all = item.colors || [];
-              const shown = all.filter((c) => !CARD_HIDDEN_COLORS.has(c));
-              // If every colour got hidden (e.g. a single-colour product whose one
-              // colour is in the declutter list, like the Royal-blue notebook),
-              // fall back to the product's own colours so its swatch still shows.
-              const visible = sortColorsWhiteLast(shown.length ? shown : all);
+              // Show the SKU's actual colours as swatches (no declutter filter), in
+              // the canonical swatch order (neutrals first, white last) regardless
+              // of which colour is the default image.
+              const visible = swatchOrder(all);
               // Cap the swatches at 4; beyond that a "+N" chip stands in for the
               // rest, so a product with many colours doesn't spill a long row of
               // dots across the card.
               const MAX_DOTS = 4;
-              const dots = visible.slice(0, MAX_DOTS);
-              const extra = visible.length - dots.length;
+              let dots = visible.slice(0, MAX_DOTS);
+              // Keep white visible: if the cap cut it off, show it as the last dot
+              // (replacing the last other colour) instead of hiding it in the "+N".
+              const white = visible.find((c) => c.toLowerCase() === "#ffffff");
+              if (white && !dots.includes(white)) dots = [...visible.slice(0, MAX_DOTS - 1), white];
+              const extra = all.length - dots.length;
               return visible.length > 0 ? (
                 <div class="product-card__colors">
                   {dots.map((c) => (
                     <span
                       key={c}
-                      class="product-card__color-dot"
-                      style={{ background: c }}
-                      aria-hidden="true"
+                      class={`product-card__color-dot${c.toLowerCase() === "#ffffff" ? " product-card__color-dot--white" : ""}${activeColor.value === c ? " active" : ""}`}
+                      style={{ background: c, cursor: "pointer" }}
+                      role="button"
+                      // aria-label (not title) — a native title tooltip double-ups
+                      // with the inline colour-name label below.
+                      aria-label={c.startsWith("#") ? colorName(c, locale.value) : c}
+                      // Stop the click synchronously (during the native event) so it
+                      // never bubbles to the card's navigate handler. An imperative
+                      // e.stopPropagation() in the async onClick$ below runs too late
+                      // (Qwik resolves handlers lazily), which was opening the PDP.
+                      stoppropagation:click
+                      onMouseEnter$={() => {
+                        hoverColorName.value = c.startsWith("#") ? colorName(c, locale.value) : c;
+                        // Pre-warm the image the card actually shows: the pre-baked
+                        // logo card image for logo products, else the colour's photo.
+                        const cc = logoCfg?.colors[c.toLowerCase()];
+                        preload(cc ? cc.views.front.src.replace(/\.webp$/i, "-logo.webp") : imageForColor(item, c));
+                      }}
+                      onMouseLeave$={() => { hoverColorName.value = ""; }}
+                      onClick$={async (e) => {
+                        e.stopPropagation();
+                        const cc = logoCfg?.colors[c.toLowerCase()];
+                        // The flat image shown for this colour: baked logo card image
+                        // (logo products) or the plain colour photo.
+                        const src = cc ? cc.views.front.src.replace(/\.webp$/i, "-logo.webp") : imageForColor(item, c);
+                        activeColor.value = c; // immediate: swatch highlight
+                        // Decode before swapping so it paints at once; capped so a
+                        // slow/uncached decode can't block the swap.
+                        await Promise.race([preload(src), new Promise((r) => setTimeout(r, 400))]);
+                        shownColor.value = c; // drives the logo card image
+                        activeImg.value = src;
+                      }}
                     />
                   ))}
                   {extra > 0 && (
                     <span class="product-card__color-more" aria-label={`+${extra} more colours`}>+{extra}</span>
                   )}
-                  {singleColorName && <span class="product-card__color-name">{singleColorName}</span>}
+                  {(hoverColorName.value || singleColorName) && (
+                    // Use the hover overlay whenever a swatch is hovered — including
+                    // single-colour products — so the colour label shows on hover
+                    // there too (the persistent single-colour label is non-overlay).
+                    <span class={`product-card__color-name${hoverColorName.value ? " product-card__color-name--overlay" : ""}`}>{hoverColorName.value || singleColorName}</span>
+                  )}
                 </div>
               ) : <span />;
             })()}
-            {(() => {
-              const g = genderOf(item);
-              return g === "Men" || g === "Women" ? <span class="product-card__gender">{t(g === "Men" ? "gender.mens" : "gender.womens", locale.value)}</span> : null;
-            })()}
             {/* Fits shown beside each other on one line — regular plus any extra
-                variant (Tall/Short) the SKU carries (see cardSizeGroups). */}
+                variant (Tall/Short) the SKU carries. The " / " separator between
+                lines comes from CSS (.product-card__sizes-line + …::before).
+                The gender is prefixed here (e.g. "Women's XS - 3XL"). */}
             <span class="product-card__sizes">
-              {(item.sizes === "One Size" ? [t("modal.onesize", locale.value)] : cardSizeGroups(item.sku, item.sizes)).map((g, i, arr) => (
-                <span key={g} class="product-card__sizes-line">
-                  {g}{i < arr.length - 1 ? <span class="product-card__sizes-sep"> · </span> : null}
-                </span>
+              {(() => {
+                const g = genderOf(item);
+                return g === "Men" || g === "Women" ? (
+                  <span class="product-card__sizes-gender">{t(g === "Men" ? "gender.mens" : "gender.womens", locale.value)}{" "}</span>
+                ) : null;
+              })()}
+              {(item.sizes === "One Size" ? [t("modal.onesize", locale.value)] : sizeGroups(item.sizes)).map((g) => (
+                <span key={g} class="product-card__sizes-line">{g}</span>
               ))}
             </span>
             {/* Colour names as text. Hidden in every mode but desktop Catalog,
@@ -324,7 +618,7 @@ const ProductCard = component$<{ item: Product; sku: string; index: number }>(({
                 empty and swatches would be lost against the small thumbnail. */}
             {(() => {
               const all = item.colors || [];
-              const shown = all.filter((c) => !CARD_HIDDEN_COLORS.has(c));
+              const shown = all.filter((c) => !hiddenColors.has(c));
               const visible = sortColorsWhiteLast(shown.length ? shown : all);
               if (!visible.length) return null;
               // List up to 4 colour names; if there are more, a ", +N" indicator
@@ -343,18 +637,48 @@ const ProductCard = component$<{ item: Product; sku: string; index: number }>(({
           </div>
         )}
       </div>
-    </Link>
+    </div>
   );
 });
 
 export const ProductCatalog = component$<{ class?: string }>(({ "class": cls }) => {
   const locale = useContext(LocaleContext);
+  const loc = useLocation();
+  const nav = useNavigate();
+  // On a product route (/<sku>/) the shared shell shows the routed product
+  // detail (<Slot/>) in the main column instead of the grid. The catalog is "/";
+  // any deeper path under this (shop) layout is a product page. The sidebar +
+  // header stay mounted, so there is no shift between the catalog and PDP.
+  const isPdp = useComputed$(() => loc.url.pathname.replace(/\/+$/, "") !== "");
+  // The public /toque page is a single-SKU showcase: no search, no category tabs,
+  // no "more products" carousel — just that one product.
+  const isToque = useComputed$(() => loc.url.pathname.replace(/^\/+|\/+$/g, "") === "toque");
+  // On a product page, clicking the empty page margins / gutters around the detail
+  // panel (any of the structural background layers, never the header/panel/links)
+  // returns to the catalog. A document listener is used because a per-element
+  // handler on the huge section doesn't fire reliably in Qwik's dev delegation.
+  useOnDocument(
+    "click",
+    $((ev: Event) => {
+      if (!isPdp.value) return;
+      // The public /toque page is a standalone showcase — clicking the margins
+      // must NOT bounce out to the (login-gated) catalog.
+      if (isToque.value) return;
+      const tg = ev.target as HTMLElement | null;
+      if (!tg || !tg.classList) return;
+      const bg = ["home-catalog", "home-catalog__inner", "home-catalog__pdp-main", "apparel-catalog", "apparel-page", "dot-pattern"];
+      if (bg.some((c) => tg.classList.contains(c))) nav("/");
+    }),
+  );
   const loginType = useContext(LoginTypeContext);
   const isTech = useComputed$(() => loginType.value === "tech");
   const isSafety = useComputed$(() => loginType.value === "safety");
+  const isElectrical = useComputed$(() => loginType.value === "electrical");
   const isSingleCat = useComputed$(() => isTech.value);
-  const activeCat = useSignal("All");
-  const searchQuery = useSignal("");
+  // Tab/search state is owned by the shell (SecondaryBarContext) so the unified
+  // secondary bar and this catalog stay in lockstep. These are the same signals,
+  // just provided one level up — every read/write below is unchanged.
+  const { activeCat, searchQuery, searchOpen, visibleCategories: publishedCats } = useContext(SecondaryBarContext);
   // Mobile tab strip: true once scrolled to the end (flips the chevron cue).
   const tabsAtEnd = useSignal(false);
   // Center the active category tab in the scrollable strip. The double rAF
@@ -366,40 +690,65 @@ export const ProductCatalog = component$<{ class?: string }>(({ "class": cls }) 
         ?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
     }));
   });
-  const searchOpen = useSignal(false); // tablet: search field opens over the tab bar
+  // searchOpen now comes from SecondaryBarContext (declared above).
   const tabletCols = useSignal<number | "list">(3);
+  // Desktop grid density: false = default (5 per row), true = Catalog view (8 per
+  // row). Toggled from the sidebar; ignored on mobile/tablet.
+  const denseGrid = useSignal(false);
+  // Persist the density choice (shared with the PDP sidebar's toggle) so it
+  // survives navigation between the catalog and the product pages.
+  const densityLoaded = useSignal(false);
+  // eslint-disable-next-line qwik/no-use-visible-task
+  useVisibleTask$(({ track }) => {
+    const v = track(() => denseGrid.value);
+    if (!densityLoaded.value) {
+      densityLoaded.value = true;
+      try { const s = localStorage.getItem("ce_grid_density"); if (s) denseGrid.value = s === "catalog"; } catch { /* ignore */ }
+      return;
+    }
+    try { localStorage.setItem("ce_grid_density", v ? "catalog" : "standard"); } catch { /* ignore */ }
+  });
 
-  // Map a URL hash back to a category. The PDP breadcrumb links to
-  // `/apparel/#<slug>` where slug = category.toLowerCase().replace(/\s+/g,"-"),
-  // so we DERIVE the slugs from the live tab list — a hardcoded map silently
-  // drifted from the real categories and sent every crumb but "jackets" to All.
-  // The legacy footer-link hashes (fr/shirts/hats/swag/new-hire-kit) are kept
-  // on top so those links keep working.
-  const slugifyCat = (c: string) => c.toLowerCase().replace(/\s+/g, "-");
   const HASH_TO_CAT: Record<string, string> = isSingleCat.value
     ? {}
-    : {
-        ...(isSafety.value
-          ? { "shirts": "Shirts", "hats": "Hats", "fr": "Flame Resistant" }
-          : { "new-hire-kit": "New Hire Kit", "shirts": "Shirts", "jackets": "Jackets", "hats": "Hats", "swag": "SWAG" }),
-        ...Object.fromEntries(
-          (isSafety.value ? SAFETY_CATEGORIES : CLOTHING_CATEGORIES)
+    : isSafety.value
+      ? { "shirts": "Shirts", "hats": "Hats", "fr": "Flame Resistant" }
+      // Derive from the tab list so EVERY clothing category (Polos, Sweaters, …)
+      // is reachable by hash — the old hardcoded map omitted Polos/Sweaters, so
+      // the breadcrumb crumb (#polos) found no match and fell back to All. Keyed
+      // exactly the way the crumb builds its hash: lower-case, spaces → hyphens.
+      : Object.fromEntries(
+          CLOTHING_CATEGORIES
             .filter((c) => c !== "All")
-            .map((c) => [slugifyCat(c), c]),
-        ),
-      };
+            .map((c) => [c.toLowerCase().replace(/\s+/g, "-"), c])
+        );
 
   const baseProducts = useComputed$(() => {
-    // Same SKUs for every portal — only the images differ, resolved per portal.
-    // Hidden SKUs (e.g. the Vice golf balls) stay in the DB but never list here.
-    const src = portalProducts(loginType.value).filter((p) => !isHiddenSku(p.sku));
-    if (isTech.value) return src.filter((p) => p.category === "Work Wear");
+    if (isElectrical.value) {
+      // Electrical membership is DB-driven (products.portals includes
+      // "electrical"), falling back to the legacy hardcoded ELECTRICAL_SKUS so
+      // nothing breaks until every row is backfilled. Order: legacy SKUs keep
+      // their curated ELECTRICAL_SKUS order first; DB-only additions follow in
+      // sort_order (their order in allProducts).
+      const inElectrical = (p: (typeof allProducts)[number]) =>
+        (p as { portals?: string[] }).portals?.includes("electrical") ||
+        ELECTRICAL_SKU_SET.has(p.sku);
+      const rank = (sku: string) => {
+        const i = ELECTRICAL_SKUS.indexOf(sku);
+        return i === -1 ? ELECTRICAL_SKUS.length : i;
+      };
+      return allProducts
+        .filter(inElectrical)
+        .slice()
+        .sort((a, b) => rank(a.sku) - rank(b.sku));
+    }
+    if (isTech.value) return allProducts.filter((p) => p.category === "Work Wear");
     if (isSafety.value) {
       const rank = (sku: string) => {
         const i = SAFETY_SKU_ORDER.indexOf(sku);
         return i === -1 ? SAFETY_SKU_ORDER.length : i;
       };
-      return src
+      return allProducts
         .filter((p) => isSafetyProduct(p.sku))
         .slice()
         .sort((a, b) => rank(a.sku) - rank(b.sku));
@@ -407,9 +756,35 @@ export const ProductCatalog = component$<{ class?: string }>(({ "class": cls }) 
     // Clothing catalog: group the footwear products (safety boots + shoes) under
     // the "Footwear" tab so they show when it's selected.
     const isFootwear = (c: string) => c === "Safety Boots" || c === "Safety Shoes" || c === "Footwear";
-    return src
-      .filter((p) => p.category !== "Flame Resistant")
+    // Synergy: every portal shares the SKUs; each sees its own product images.
+    const clothing = portalProducts(loginType.value)
+      .filter((p) => !isHiddenSku(p.sku))
+      // Exclude FR items and the Electrical-only SKUs from the full (Service) catalog.
+      .filter((p) => p.category !== "Flame Resistant" && !ELECTRICAL_SKU_SET.has(p.sku))
       .map((p) => (isFootwear(p.category) ? { ...p, category: "Footwear" } : p));
+    // Order the "All" grid to follow the sidebar/tab category order, so the
+    // display matches the sidebar. Stable sort keeps each category's products in
+    // their existing (products.ts) order; unknown categories fall to the end.
+    const catRank = (c: string) => {
+      const i = CLOTHING_CATEGORIES.indexOf(c);
+      return i === -1 ? CLOTHING_CATEGORIES.length : i;
+    };
+    const ordered = [...clothing].sort((a, b) => catRank(a.category) - catRank(b.category));
+    // Display exception: the two Roots Fleeces (CAR-31 Men's, CAR-32 Women's) are
+    // categorised as Jackets (so they filter under Jackets), but in the "All" grid
+    // they're pulled out of the Jackets group and shown lower down, immediately
+    // BEFORE the first Headwear (Hats) product. This deliberately breaks the
+    // category-grouping order for those two SKUs.
+    const ROOTS_SKUS = ["CAR-31", "CAR-32"];
+    const roots = ROOTS_SKUS
+      .map((sku) => ordered.find((p) => p.sku === sku))
+      .filter((p): p is NonNullable<typeof p> => !!p);
+    if (roots.length) {
+      for (const r of roots) ordered.splice(ordered.indexOf(r), 1);
+      const firstHats = ordered.findIndex((p) => p.category === "Hats");
+      ordered.splice(firstHats === -1 ? ordered.length : firstHats, 0, ...roots);
+    }
+    return ordered;
   });
 
   // eslint-disable-next-line qwik/no-use-visible-task
@@ -453,12 +828,7 @@ export const ProductCatalog = component$<{ class?: string }>(({ "class": cls }) 
       // re-scrolling while the keyboard opens leaves a gap above the tabs.
       const catalog = document.querySelector(".home-catalog") as HTMLElement | null;
       if (!catalog) return;
-      // Measure the header's pinned bottom (same source scrollProductsBelowBar +
-      // the header search button use). The old hardcoded 67 was ~15px short of
-      // the real tablet header, so on the always-pinned apparel route it computed
-      // a target ~15px below the current spot, cleared the 8px threshold, and
-      // scrolled the items up under the tab bar on every search-open.
-      const headerH = stickyTop();
+      const headerH = window.innerWidth < 601 ? 64 : window.innerWidth <= 1024 ? 67 : 66;
       const stickyPos = catalog.getBoundingClientRect().top + window.scrollY - headerH;
       // Only scroll for a MEANINGFUL gap (the hero case). The hardcoded headerH
       // drifts a few px from the catalog's real pinned top, so the old +2 fudge
@@ -501,6 +871,24 @@ export const ProductCatalog = component$<{ class?: string }>(({ "class": cls }) 
     });
   });
 
+  // This component also renders the PDP route (see `isPdp`), so navigating back
+  // from a product to /#<category> does NOT remount it: the mount-time applyHash()
+  // above runs only once, and no `hashchange` fires on a path change — so the
+  // breadcrumb's category was ignored and the grid stayed on "All" (with the
+  // active pill stuck on the All tab). Apply the hash REACTIVELY by tracking the
+  // location, so every SPA navigation that lands on the grid with a #category hash
+  // selects and highlights exactly that category. Guarded to a #category hash, so
+  // normal grid/search navigation never triggers it.
+  // eslint-disable-next-line qwik/no-use-visible-task
+  useVisibleTask$(({ track }) => {
+    const hash = track(() => loc.url.hash).replace("#", "");
+    if (hash && HASH_TO_CAT[hash]) {
+      activeCat.value = HASH_TO_CAT[hash];
+      history.replaceState(null, "", loc.url.pathname);
+      centerActiveTab();
+    }
+  });
+
   const doSearch = $((query: string) => {
     if (query.trim()) {
       activeCat.value = categoryForQuery(query, baseProducts.value);
@@ -513,10 +901,23 @@ export const ProductCatalog = component$<{ class?: string }>(({ "class": cls }) 
     }
   });
 
-  const ALWAYS_SHOW = new Set(["All"]);
+  // "New Hire Kit" is always shown even before any products are tagged into it.
+  const ALWAYS_SHOW = new Set(["All", "New Hire Kit"]);
 
   const visibleCategories = useComputed$(() => {
+    // The public /toque page shows a single "Headwear" entry in the sidebar nav
+    // (the tab strip there is the breadcrumb, so this only affects the sidebar).
+    if (isToque.value) return ["Hats"];
     if (isTech.value) return ["Work Wear"];
+    // Electrical: show every category its products actually span (not limited to
+    // the standard clothing tabs).
+    if (isElectrical.value) {
+      const order = ["Shirts", "Sweaters", "Pants", "Headwear", "Work Wear", "Jackets", "Polos", "Hats", "SWAG", "Flame Resistant"];
+      const present = new Set(baseProducts.value.map((p) => p.category));
+      const cats = order.filter((c) => present.has(c));
+      for (const c of present) if (!cats.includes(c)) cats.push(c);
+      return ["All", ...cats];
+    }
     // Safety still hides empty categories; the clothing catalog shows its full
     // curated tab list regardless of current stock.
     if (isSafety.value) {
@@ -524,6 +925,41 @@ export const ProductCatalog = component$<{ class?: string }>(({ "class": cls }) 
       return SAFETY_CATEGORIES.filter((c) => ALWAYS_SHOW.has(c) || present.has(c));
     }
     return CLOTHING_CATEGORIES;
+  });
+
+  // Publish the login-aware category list to the shell (SecondaryBarContext) so
+  // the menu drawer's links stay in lockstep with the tab bar, with no second
+  // hand-maintained list to fall out of sync.
+  useTask$(({ track }) => {
+    publishedCats.value = track(() => visibleCategories.value);
+  });
+
+  // SKU count per category (from the unfiltered base set) for the sidebar
+  // count pills; "All" is the total.
+  const categoryCounts = useComputed$(() => {
+    const counts: Record<string, number> = { All: baseProducts.value.length };
+    for (const p of baseProducts.value) counts[p.category] = (counts[p.category] ?? 0) + 1;
+    return counts;
+  });
+
+  // Select a category from the desktop sidebar nav (no tab-strip centering — the
+  // vertical list is always fully visible). Mirrors the horizontal tab onClick.
+  const selectCat = $(async (cat: string) => {
+    if (isSingleCat.value) return;
+    window.dispatchEvent(new CustomEvent("apparel-search-clear"));
+    searchOpen.value = false;
+    searchQuery.value = "";
+    if (isPdp.value) {
+      // On a product page the grid isn't shown. Go to the catalog filtered to
+      // this category — ProductCatalog stays mounted (shared shell), so setting
+      // activeCat here carries the selection over to the grid.
+      activeCat.value = cat;
+      await nav("/");
+      return;
+    }
+    if (activeCat.value === cat) { activeCat.value = "All"; scrollProductsBelowBar(); return; }
+    activeCat.value = cat;
+    scrollProductsBelowBar();
   });
 
 
@@ -550,12 +986,13 @@ export const ProductCatalog = component$<{ class?: string }>(({ "class": cls }) 
     const shoeSizes = [...sizes]
       .filter((s) => !SIZE_ORDER.includes(s))
       .sort((x, y) => Number(x) - Number(y));
-    // Every product in this catalog is men's/unisex, so the Fit facet carries no
-    // signal — suppress it entirely (empty list hides the sidebar section).
+    // Headwear (Hats) and the Office/New Hire Kit have no gendered fit, so the
+    // Fit facet is suppressed for those categories.
+    const NO_FIT_CATS = new Set(["Hats", "New Hire Kit"]);
     return {
-      genders: [] as string[],
+      genders: NO_FIT_CATS.has(activeCat.value) ? [] : GENDER_ORDER.filter((g) => genders.has(g)),
       sizes: [...SIZE_ORDER.filter((s) => sizes.has(s)), ...shoeSizes],
-      brands: BRAND_LIST.filter((b) => brands.has(b)),
+      brands: BRAND_LIST.filter((b) => brands.has(b)).sort((a, b) => a.localeCompare(b)),
     };
   });
 
@@ -576,38 +1013,19 @@ export const ProductCatalog = component$<{ class?: string }>(({ "class": cls }) 
     }
 
     if (activeCat.value !== "All") {
-      // Within a category section, sort by price low → high. "All" keeps its
-      // curated sort_order (unchanged).
-      return applyFacets(products.filter((p) => p.category === activeCat.value))
-        .slice()
-        .sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
+      return applyFacets(products.filter((p) => p.category === activeCat.value));
     }
 
     return applyFacets(products);
   });
 
   return (
-    <section class={`home-catalog ${cls || ""}`}>
+    <section class={`home-catalog ${isElectrical.value ? "home-catalog--electrical" : ""} ${cls || ""}`}>
       <div class="home-catalog__inner">
         <div class={`home-catalog__header ${tabsAtEnd.value ? "home-catalog__header--tabs-end" : ""}`}>
           <h2 class="home-catalog__title">{t("nav.apparel", locale.value)}</h2>
-          {/* Desktop view mode: Catalog (tall photo-led cards) vs Gallery (short
-              horizontal rows, thumbnail left). Two modes, so a toggle — the
-              button shows the mode it will switch to. */}
-          <button
-            class="home-catalog__viewmode"
-            aria-label={`Show ${(tabletCols.value === "list" ? VIEW_MODES[0] : VIEW_MODES[1]).label.toLowerCase()} view`}
-            title={`${(tabletCols.value === "list" ? VIEW_MODES[0] : VIEW_MODES[1]).label} view`}
-            onClick$={() => {
-              tabletCols.value = tabletCols.value === "list" ? 3 : "list";
-              // The card heights change between modes, so the old scroll offset
-              // lands mid-product — re-pin the grid to the top of the list.
-              requestAnimationFrame(() => requestAnimationFrame(() => scrollProductsBelowBar()));
-            }}
-          >
-            <span class="home-catalog__viewmode-icon" dangerouslySetInnerHTML={(tabletCols.value === "list" ? VIEW_MODES[0] : VIEW_MODES[1]).icon} />
-            <span class="home-catalog__viewmode-label">{tabletCols.value === "list" ? t("viewmode.gallery", locale.value) : t("viewmode.catalog", locale.value)}</span>
-          </button>
+          {/* Catalog/list view mode removed — the gallery grid only. */}
+          {!isToque.value && (
           <div class="home-catalog__sidebar-search">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
             <input
@@ -621,6 +1039,7 @@ export const ProductCatalog = component$<{ class?: string }>(({ "class": cls }) 
               onBlur$={() => doSearch(searchQuery.value)}
             />
           </div>
+          )}
           <div
             class="home-catalog__tabs"
             onScroll$={(_, el) => {
@@ -659,6 +1078,7 @@ export const ProductCatalog = component$<{ class?: string }>(({ "class": cls }) 
               </button>
             ))}
           </div>
+          {!isToque.value && (
           <div class="home-catalog__right">
             <div class="apparel-titlebar__search home-catalog__search-desktop">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
@@ -676,31 +1096,15 @@ export const ProductCatalog = component$<{ class?: string }>(({ "class": cls }) 
             {/* Tablet column-count toggle. The mobile/tablet search input now
                 lives in the site header (see layout.tsx) so it no longer
                 crowds the category tab strip. */}
-            {/* Tablet view toggle: 3-per-row ↔ list (catalog) only — no 2-per-row.
-                The icon shown is the view you'll switch TO next. */}
-            <button
-              class="apparel-titlebar__action apparel-titlebar__action--tablet-cols"
-              aria-label={tabletCols.value === 3 ? "Show list view" : "Show 3 per row"}
-              onClick$={() => {
-                tabletCols.value = tabletCols.value === 3 ? "list" : 3;
-                requestAnimationFrame(() => requestAnimationFrame(() => scrollProductsBelowBar()));
-              }}
-            >
-              {tabletCols.value === 3 ? (
-                // next: list view — rows with a thumbnail + detail lines
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="4" height="4"/><line x1="10" y1="6" x2="21" y2="6"/><rect x="3" y="10" width="4" height="4"/><line x1="10" y1="12" x2="21" y2="12"/><rect x="3" y="16" width="4" height="4"/><line x1="10" y1="18" x2="21" y2="18"/></svg>
-              ) : (
-                // next: 3 per row
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="5" height="18"/><rect x="9.5" y="3" width="5" height="18"/><rect x="16" y="3" width="5" height="18"/></svg>
-              )}
-            </button>
-            {/* Tablet: search icon opens a field over the tab bar (cm-style),
-                so search no longer needs a slot in the site header. */}
+            {/* Tablet list/catalog view toggle removed — gallery grid only. */}
+            {/* Tablet: search icon opens a field over the tab bar, so search no
+                longer needs a slot in the site header. */}
             <button class="apparel-titlebar__action apparel-titlebar__action--tabbar-search" aria-label="Search" onClick$={() => (searchOpen.value = true)}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
             </button>
           </div>
-          {searchOpen.value && (
+          )}
+          {!isToque.value && searchOpen.value && (
             <div class="home-catalog__tabbar-search">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
               <input
@@ -723,8 +1127,42 @@ export const ProductCatalog = component$<{ class?: string }>(({ "class": cls }) 
               needs its own node. */}
           <span class="home-catalog__seam" aria-hidden="true" />
         </div>
-        <aside class="home-catalog__filters" aria-label="Filter products">
-          {facetOptions.value.genders.length >= 1 && (
+        <aside
+          class={`home-catalog__filters${isPdp.value ? " home-catalog__filters--pdp-back" : ""}`}
+          aria-label="Filter products"
+          onClick$={() => {
+            // On a product page the sidebar has no grid to filter, so any click
+            // in it returns to the catalog (SPA nav keeps the shell mounted) —
+            // except on the standalone /toque page, which must stay put.
+            if (isPdp.value && !isToque.value) nav("/");
+          }}
+        >
+          {/* Desktop category nav — the collection titles moved out of the
+              horizontal tab strip into a vertical sidebar list (sm-style), each
+              with a SKU count pill. The tab strip stays for mobile/tablet. */}
+          {!isSingleCat.value && (
+            <nav class="home-catalog__catnav" aria-label="Collections">
+              <div class="home-catalog__catnav-head">
+                <div class="home-catalog__catnav-title">{isElectrical.value ? t("login.portal.electrical", locale.value) : t("filter.collections", locale.value)}</div>
+              </div>
+              {visibleCategories.value.map((cat) => (
+                <button
+                  key={cat}
+                  class={`home-catalog__catnav-item ${activeCat.value === cat || isToque.value ? "active" : ""}`}
+                  onClick$={() => { if (isToque.value) return; selectCat(cat); }}
+                >
+                  <span class="home-catalog__catnav-icon" dangerouslySetInnerHTML={CATEGORY_ICONS[cat]} />
+                  <span class="home-catalog__catnav-label">
+                    {cat === "All"
+                      ? t("apparel.all", locale.value)
+                      : (FULL_CAT_KEYS[cat] ? t(FULL_CAT_KEYS[cat] as any, locale.value) : categoryLabel(cat, locale.value))}
+                  </span>
+                  <span class="home-catalog__catnav-count">{isToque.value ? 1 : (categoryCounts.value[cat] ?? 0)}</span>
+                </button>
+              ))}
+            </nav>
+          )}
+          {SHOW_FIT_FACET && !isPdp.value && !isElectrical.value && facetOptions.value.genders.length >= 1 && (
             <div class="home-catalog__filter-group">
               <div class="home-catalog__filter-title">{t("filter.fit", locale.value)}</div>
               {facetOptions.value.genders.map((g) => (
@@ -746,7 +1184,7 @@ export const ProductCatalog = component$<{ class?: string }>(({ "class": cls }) 
               ))}
             </div>
           )}
-          {facetOptions.value.brands.length >= 1 && (
+          {!isPdp.value && facetOptions.value.brands.length >= 1 && (
             <div class="home-catalog__filter-group">
               <div class="home-catalog__filter-title">{t("filter.brand", locale.value)}</div>
               {facetOptions.value.brands.map((b) => (
@@ -768,30 +1206,7 @@ export const ProductCatalog = component$<{ class?: string }>(({ "class": cls }) 
               ))}
             </div>
           )}
-          {facetOptions.value.sizes.length >= 1 && (
-            <div class="home-catalog__filter-group">
-              <div class="home-catalog__filter-title">{t("filter.size", locale.value)}</div>
-              <div class="home-catalog__filter-sizes">
-                {facetOptions.value.sizes.map((s) => (
-                  <button
-                    key={s}
-                    class={`home-catalog__filter-size ${effFilters.value.sizes.includes(s) ? "active" : ""}`}
-                    onClick$={() => {
-                      const f = effFilters.value;
-                      filters.value = {
-                        ...f,
-                        sizes: f.sizes.includes(s) ? f.sizes.filter((x) => x !== s) : [...f.sizes, s],
-                      };
-                      scrollProductsBelowBar();
-                    }}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-          {(effFilters.value.genders.length > 0 || effFilters.value.sizes.length > 0 || effFilters.value.brands.length > 0) && (
+          {!isPdp.value && (effFilters.value.genders.length > 0 || effFilters.value.sizes.length > 0 || effFilters.value.brands.length > 0) && (
             <button
               class="home-catalog__filter-clear"
               onClick$={() => {
@@ -803,11 +1218,28 @@ export const ProductCatalog = component$<{ class?: string }>(({ "class": cls }) 
             </button>
           )}
         </aside>
-        <div class={`apparel-grid ${tabletCols.value === "list" ? "apparel-grid--list" : `apparel-grid--cols-${tabletCols.value}`}`}>
-          {filtered.value.map((item, i) => (
-            <ProductCard key={item.sku} item={item} sku={item.sku} index={i} />
-          ))}
-        </div>
+        {isPdp.value ? (
+          <div
+            class="home-catalog__pdp-main"
+            onClick$={(e, el) => {
+              // Clicking the empty gutter/margin around the detail panel returns
+              // to the catalog. Only the structural containers' own areas count
+              // (this column's gutter, or the .apparel-catalog padding/backdrop),
+              // never the panel content, breadcrumb, or related-item links inside.
+              if (isToque.value) return; // standalone page — don't bounce out
+              const t = e.target as HTMLElement;
+              if (t === el || t.classList.contains("apparel-catalog")) nav("/");
+            }}
+          >
+            <Slot />
+          </div>
+        ) : (
+          <div class={`apparel-grid ${denseGrid.value ? "apparel-grid--dense" : ""} ${tabletCols.value === "list" ? "apparel-grid--list" : `apparel-grid--cols-${tabletCols.value}`}`}>
+            {filtered.value.map((item, i) => (
+              <ProductCard key={item.sku} item={item} sku={item.sku} index={i} />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

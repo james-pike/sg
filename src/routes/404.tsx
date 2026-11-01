@@ -1,9 +1,9 @@
 import { component$, useContext } from "@builder.io/qwik";
+import { useAuthCheck } from "./layout";
+import { portalBrand } from "../portals";
 import { Link } from "@builder.io/qwik-city";
 import type { DocumentHead } from "@builder.io/qwik-city";
 import { LocaleContext, t } from "../i18n";
-import { useAuthCheck } from "./layout";
-import { portalBrand } from "../portals";
 
 export default component$(() => {
   const locale = useContext(LocaleContext);

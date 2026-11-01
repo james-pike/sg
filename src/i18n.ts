@@ -9,8 +9,21 @@ const translations = {
   // Footer / privacy
   "footer.privacypolicy": { en: "Privacy Policy", fr: "Politique de confidentialité" },
   "privacy.title": { en: "Privacy Policy", fr: "Politique de confidentialité" },
+  "privacy.crumb": { en: "Privacy", fr: "Confidentialité" },
   "privacy.body": { en: "This application is intended for internal use only. Customer names are stored in our database with order details. Email addresses and phone numbers are not stored in our database; this information appears only in order confirmation emails, which are processed by a third-party email provider (Resend) and retained for up to 30 days before deletion. To learn more, please contact info@synergygroupapparel.ca.", fr: "Cette application est réservée à un usage interne. Le nom du client est conservé dans notre base de données, avec le détail de la commande. Les adresses courriel et les numéros de téléphone ne sont pas conservés dans notre base de données; ces renseignements figurent uniquement dans les courriels de confirmation de commande, traités par un fournisseur de courriel tiers (Resend) et conservés pendant un maximum de 30 jours avant leur suppression. Pour en savoir plus, veuillez communiquer avec info@synergygroupapparel.ca." },
   // Header nav
+  // Synergy Group (from the original sg build)
+  "login.storetitle": { en: "Synergy Apparel", fr: "Synergy Apparel" },
+  "login.chooseportal": { en: "Apparel Login", fr: "Connexion vêtements" },
+  "login.eyebrow": { en: "Employee Store", fr: "Boutique employé" },
+  "login.portalsubtitle": { en: "Select a portal", fr: "Sélectionnez un portail" },
+  "login.selectedportal": { en: "Selected", fr: "Sélectionné" },
+  "pay.split.note": { en: "Save 50% from", fr: "Économisez 50 % grâce à" },
+  "pay.split.paynow": { en: "You pay today (card)", fr: "À payer aujourd'hui (carte)" },
+  "pay.split.company": { en: "Invoiced to", fr: "Facturé à" },
+  "pay.split.half": { en: "50%", fr: "50 %" },
+  "cart.pickup": { en: "Pickup at The Safety House - 595 West Hunt Club Rd", fr: "Ramassage au The Safety House - 595 West Hunt Club Rd" },
+  "cat.Accessories": { en: "Accessories", fr: "Accessoires" },
   "logo.apparel": { en: "Apparel", fr: "Vêtements" },
   "nav.home": { en: "Home", fr: "Accueil" },
   "nav.back": { en: "Back", fr: "Retour" },
@@ -28,14 +41,13 @@ const translations = {
 
   // Login modal
   "login.title": { en: "Employee Login", fr: "Connexion employé" },
-  "login.storetitle": { en: "Synergy Apparel", fr: "Synergy Apparel" },
-  "login.subtitle": { en: "Login to access apparel", fr: "Connectez-vous pour accéder aux vêtements" },
-  "login.chooseportal": { en: "Apparel Login", fr: "Connexion vêtements" },
-  "login.eyebrow": { en: "Employee Store", fr: "Boutique employé" },
-  "login.portalsubtitle": { en: "Select a portal", fr: "Sélectionnez un portail" },
-  "login.selectedportal": { en: "Selected", fr: "Sélectionné" },
+  "login.subtitle": { en: "Login to access apparel", fr: "Connectez-vous à la boutique" },
+  "login.heritage": { en: "R. Carmichael & Co. Ltd. — Original service vehicle, c. 1922", fr: "R. Carmichael & Co. Ltd. — Véhicule de service d'origine, v. 1922" },
   "login.username": { en: "Username", fr: "Nom d'utilisateur" },
   "login.username.placeholder": { en: "Enter username", fr: "Entrez le nom d'utilisateur" },
+  "login.portal": { en: "Login", fr: "Connexion" },
+  "login.portal.service": { en: "Service", fr: "Service" },
+  "login.portal.electrical": { en: "Electrical", fr: "Électrique" },
   "login.password": { en: "Password", fr: "Mot de passe" },
   "login.password.placeholder": { en: "Enter password", fr: "Entrez le mot de passe" },
   "login.submit": { en: "Login", fr: "Se connecter" },
@@ -159,6 +171,7 @@ const translations = {
 
   // Cart drawer
   "cart.mycart": { en: "My Cart", fr: "Panier" },
+  "cart.short": { en: "Cart", fr: "Panier" },
   "cart.title": { en: "MY CART", fr: "PANIER" },
   "cart.empty": { en: "Your cart is empty", fr: "Votre panier est vide" },
   "cart.backtoapparel": { en: "Back to Apparel", fr: "Retour aux vêtements" },
@@ -207,15 +220,9 @@ const translations = {
   "pay.gift.covered": { en: "Remaining", fr: "Restant" },
   "pay.gift.card.remaining": { en: "Remaining on card", fr: "Solde restant sur la carte" },
   "pay.gift.short": { en: "This gift card doesn't cover the full order — choose \"Gift card + credit card\" to pay the balance.", fr: "Cette carte-cadeau ne couvre pas la totalité — choisissez « Carte-cadeau + carte de crédit » pour payer le solde." },
-  // Split payment (50% card now / 50% invoiced to the company)
-  "pay.split.note": { en: "Save 50% from", fr: "Économisez 50 % grâce à" },
-  "pay.split.paynow": { en: "You pay today (card)", fr: "À payer aujourd'hui (carte)" },
-  "pay.split.company": { en: "Invoiced to", fr: "Facturé à" },
-  "pay.split.half": { en: "50%", fr: "50 %" },
   "cart.checkout": { en: "Checkout", fr: "Passer à la caisse" },
   "cart.backtocart": { en: "Back to Cart", fr: "Retour au panier" },
   "cart.ordersummary": { en: "Order Summary", fr: "Résumé de la commande" },
-  "cart.pickup": { en: "Pickup at The Safety House - 595 West Hunt Club Rd", fr: "Ramassage au The Safety House - 595 West Hunt Club Rd" },
 
   // Cart errors
   "cart.error.both": { en: "Employee number and name are required", fr: "Le numéro d'employé et le nom sont requis" },
@@ -226,7 +233,15 @@ const translations = {
   "cart.error.phone": { en: "Please enter a valid phone number", fr: "Veuillez entrer un numéro de téléphone valide" },
   "cart.error.postal": { en: "Please enter a valid postal code (e.g. A1A 1A1)", fr: "Veuillez entrer un code postal valide (p. ex. A1A 1A1)" },
   "cart.error.network": { en: "Network error placing order", fr: "Erreur réseau lors de la commande" },
+  "cart.error.unconfirmed": { en: "We couldn't confirm your order was received. Your cart has been kept — please try again.", fr: "Nous n'avons pas pu confirmer la réception de votre commande. Votre panier a été conservé — veuillez réessayer." },
+  "order.fail.title": { en: "Order Not Submitted", fr: "Commande non soumise" },
+  "order.fail.text": {
+    en: "Your order could not be submitted at this time. Please try again.",
+    fr: "Votre commande n'a pas pu être soumise pour le moment. Veuillez réessayer.",
+  },
+  "order.fail.retry": { en: "Try Again", fr: "Réessayer" },
   "cart.error.failed": { en: "Failed to place order. Please try again.", fr: "Échec de la commande. Veuillez réessayer." },
+  "filter.collections": { en: "Collections", fr: "Collections" },
   "filter.fit": { en: "Fit", fr: "Coupe" },
   "filter.brand": { en: "Brand", fr: "Marque" },
   "filter.size": { en: "Size", fr: "Taille" },
@@ -238,10 +253,12 @@ const translations = {
   "gender.womens": { en: "Women's", fr: "Femme" },
   "viewmode.gallery": { en: "Gallery", fr: "Galerie" },
   "viewmode.catalog": { en: "Catalog", fr: "Catalogue" },
+  "viewmode.standard": { en: "Standard", fr: "Standard" },
   "variant.Regular": { en: "Regular", fr: "Régulier" },
   "variant.Tall": { en: "Tall", fr: "Grand" },
   "variant.Short": { en: "Short", fr: "Court" },
-  "tablet.title": { en: "Please visit on desktop, mobile & tablet coming soon", fr: "Veuillez consulter sur ordinateur, mobile et tablette bientôt disponibles" },
+  "tablet.title": { en: "Tablet coming soon", fr: "Version tablette bientôt disponible" },
+  "tablet.sub": { en: "Please visit on mobile or desktop.", fr: "Veuillez consulter sur mobile ou ordinateur." },
   "prov.AB": { en: "Alberta", fr: "Alberta" },
   "prov.BC": { en: "British Columbia", fr: "Colombie-Britannique" },
   "prov.MB": { en: "Manitoba", fr: "Manitoba" },
@@ -257,16 +274,10 @@ const translations = {
   // Order confirmation
   "order.title": { en: "Thank you for your order!", fr: "Merci pour votre commande!" },
   "order.text": {
-    en: "It has been confirmed and sent for processing.",
-    fr: "Elle a été confirmée et envoyée pour traitement.",
+    en: "Your order has been sent for processing and you will receive an order confirmation email.",
+    fr: "Votre commande a été envoyée pour traitement et vous recevrez un courriel de confirmation de commande.",
   },
   "order.continue": { en: "Home", fr: "Accueil" },
-  "order.fail.title": { en: "Order Not Submitted", fr: "Commande non soumise" },
-  "order.fail.text": {
-    en: "Your order could not be submitted at this time. Please try again.",
-    fr: "Votre commande n'a pas pu être soumise pour le moment. Veuillez réessayer.",
-  },
-  "order.fail.retry": { en: "Try Again", fr: "Réessayer" },
 
   // Categories (used in apparel chips & product cards)
   "cat.Polos": { en: "Polos", fr: "Polos" },
@@ -276,7 +287,6 @@ const translations = {
   "cat.CapsBeanies": { en: "Headwear", fr: "Couvre-chefs" },
   "nav.officewelcomekit": { en: "Office Welcome Kit", fr: "Trousse de bienvenue" },
   "cat.Safety": { en: "Safety Wear", fr: "Vêtements de sécurité" },
-  "cat.Accessories": { en: "Accessories", fr: "Accessoires" },
   "cat.Caps": { en: "Headwear", fr: "Couvre-chefs" },
   "cat.Jackets": { en: "Jackets", fr: "Manteaux" },
   "cat.JacketsHoodies": { en: "Jackets & Hoodies", fr: "Manteaux et capuchons" },
@@ -294,6 +304,7 @@ const translations = {
   "cat.Safety Shoes": { en: "Safety Shoes", fr: "Chaussures de sécurité" },
   "cat.Safety Boots": { en: "Safety Boots", fr: "Bottes de sécurité" },
   "cat.SWAG": { en: "SWAG", fr: "SWAG" },
+  "cat.Swag": { en: "Accessories", fr: "Accessoires" },
   "cat.New Hire Kit": { en: "Office Welcome Kit", fr: "Trousse bureau" },
   "cat.newhirekit.short": { en: "Office Kit", fr: "Trousse bureau" },
   "nav.newhirekit": { en: "Office Kit", fr: "Trousse bureau" },
@@ -307,6 +318,7 @@ const translations = {
   "product.length": { en: "Length", fr: "Longueur" },
   "product.variant": { en: "Variant", fr: "Variante" },
   "product.select": { en: "Select", fr: "Choisir" },
+  "product.minorder": { en: "min. order {n}", fr: "cmde min. {n}" },
 } as const;
 
 export type TranslationKey = keyof typeof translations;
