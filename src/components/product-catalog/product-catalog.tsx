@@ -5,7 +5,7 @@ import { allProducts, categoryLabel, colorName } from "../../routes/apparel/prod
 import { portalProducts } from "../../portal-images";
 import { CLOTHING_CATEGORIES, CATEGORY_ICONS } from "../../lib/categories";
 import type { Product } from "../../routes/apparel/products";
-import { sizeGroups, sortColorsWhiteLast, isHiddenSku } from "../../routes/apparel/utils";
+import { cardSizeGroups, sortColorsWhiteLast, isHiddenSku } from "../../routes/apparel/utils";
 import { stickyTop, LoginTypeContext } from "../../routes/layout";
 import { SecondaryBarContext } from "../../context/secondary-bar";
 import { getLogoConfig } from "../../data/logo-placements";
@@ -174,33 +174,44 @@ function sizesOf(p: Product): string[] {
 // Brands carried, in sidebar display order. A brand must be listed here to show
 // up as a filter (the facet list is BRAND_LIST ∩ brands-present).
 const BRAND_LIST = [
-  // Clothing brands first.
-  "Atlas", "Bulwark", "Carhartt", "Coal Harbour", "Flexfit", "FootJoy",
-  "Gildan", "Harriton", "Pioneer", "Roots", "Travis Mathew", "Trimark",
-  "Under Armour", "Viking",
-  // ...then non-clothing brands (bags, golf, towels, tech, headwear).
-  "DML", "Nexgen", "Nomad", "Srixon", "Survivor", "Titleist", "Tranzip", "Wilson",
-  "Cap America",
-  // Yeti (drinkware/coolers) and 2 Buds (earbuds) pinned last per request.
-  "Yeti", "2 Buds",
+  // Clothing brands first...
+  "Canada Sportswear", "Carhartt", "Champion", "Coal Harbour", "Core 365",
+  "CX2", "Flexfit", "FootJoy", "Gildan", "Harriton", "Scout", "Sportsman",
+  "Trimark", "Under Armour", "Wilson", "Yeti",
+  // ...then non-clothing brands (bags, golf, towels, tech, headwear), Cap America last.
+  "2 Buds", "Nexgen", "Nomad", "Srixon", "Vice Golf", "Tranzip", "Cap America",
 ];
 // Carmichael brand overrides (garmentBrand from the SKU-manager data) for
 // products whose brand isn't in the display name. Everything else is matched by
 // name against BRAND_LIST (e.g. Coal Harbour, Roots, Viking, Gildan, Harriton,
 // Atlas, Srixon, Wilson, Nomad, Survivor all carry the brand in the name).
 const BRAND_BY_SKU: Record<string, string> = {
-  "CAR-3": "Under Armour",  // Men's UA Tech Polo
-  "CAR-27": "Under Armour", // Women's UA Tech Polo
-  "CAR-38": "Trimark",      // Stirling Short Sleeve Shirt
-  "CAR-40": "Trimark",      // Wilshire Long Sleeve Shirt
-  "CAR-21": "Flexfit",      // Embroidered Cap
-  "CAR-36": "Nexgen",       // Microfiber Waffle Towel (SKU-manager: "Nexgen Golf")
-  "CAR-12": "Carhartt",     // FR Canvas Work Pant Shadow
-  "CAR-11": "Carhartt",     // Carhartt Flame-Resistant Classic Twill Shirt
-  "CAR-15": "Pioneer",      // Pioneer FR Cotton Hoodie
-  "CAR-16": "Bulwark",      // Men's Bulwark Classic Lightweight FR LS Polo
-  "CAR-18": "DML",          // Carmichael Knit Toque
-  "CAR-43": "DML",          // Knit Toque with Cuff
+  "MN-3": "Gildan", // 6oz US cotton, 18 singles, no optical brighteners, tear-away label
+  "MN-5": "Cap America", // Cap America supplier; Flexfit 110 trucker style
+
+  "MN-11": "FootJoy", // Men's Speckle Print Polo
+  "MN-12": "FootJoy", // Women's Speckle Print Polo
+  "MN-29": "Nexgen",  // Microfiber Waffle Towel
+  "MN-24": "2 Buds", // 2 Buds Pro Wireless ANC Earbuds (ANC = feature, not brand)
+
+  // Synergy Group SKUs whose brand isn't in the display name (from the product
+  // spec / seed-synergygroup.ts). Champion (SG-13) and Sportsman (SG-18) match
+  // by name, so they need no override.
+  "SG-7": "Core 365",          // Optimum #88194 dress shirt
+  "SG-8": "Canada Sportswear", // CSW 24/7 "Vault" #L00550
+  "SG-9": "Harriton",          // Advantage Snag Protection #M748
+  "SG-10": "Canada Sportswear", // CSW 24/7 "Flux" #L00545
+  "SG-11": "Canada Sportswear", // CSW 24/7 "Surfer" #L00555
+  "SG-12": "Scout",             // Hi-Vis "Scout" #L01150 vest (shown as Scout, not the CX2 maker)
+  // SG-14 Flexfit Embroidered Cap (#i8502) carries "Flexfit" in the name, so it
+  // matches the Flexfit facet by name and needs no override.
+  "SG-16": "Harriton",          // Advantage IL SS work shirt #M585
+  "SG-17": "Harriton",          // Advantage IL workshirt #M585L
+  // SG-19 DryBlend (Gildan) + SG-20/SG-24 (Carhartt) all carry their brand in the
+  // display name, so they match by name and need no override.
+  "SG-21": "Core 365",          // Operate LS twill shirt #88193
+  "SG-22": "Trimark",           // Dade SS polo #M-DADE
+  "SG-23": "Vice Golf",         // Vice Pro Plus Golf Balls (12)
 };
 // Shorter titles shown on the GALLERY CARD only (the PDP keeps the full name).
 const CARD_TITLE_OVERRIDE: Record<string, string> = {
@@ -436,16 +447,9 @@ export const ProductCard = component$<{ item: Product; sku: string; index: numbe
   // single colour — drop the trailing "- Colour" (shown beside the swatch).
   // A few SKUs show a shorter name on the CARD than on the PDP (e.g. without
   // "Classic"/"Insulated") — the PDP keeps item.name in full.
-  let displayName = (CARD_TITLE_OVERRIDE[item.sku] ?? item.name)
-    .replace(/#\S+/g, "")
-    .replace(/\b(?:men|women|ladies|unisex)['’]?s?\s+/gi, "")
-    .replace(/\bLong[-\s]Sleeve\b/gi, "LS")
-    .replace(/\bShort[-\s]Sleeve\b/gi, "SS")
-    .replace(/\s{2,}/g, " ");
-  if (singleColorEn) {
-    displayName = displayName.replace(new RegExp(`\\s*[-–]\\s*${singleColorEn.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "i"), "");
-  }
-  displayName = displayName.trim();
+  // Synergy Group: cards show the full product name, as the original sg build.
+  void singleColorEn;
+  const displayName = (CARD_TITLE_OVERRIDE[item.sku] ?? item.name).trim();
 
   return (
     <div
@@ -609,7 +613,7 @@ export const ProductCard = component$<{ item: Product; sku: string; index: numbe
                   <span class="product-card__sizes-gender">{t(g === "Men" ? "gender.mens" : "gender.womens", locale.value)}{" "}</span>
                 ) : null;
               })()}
-              {(item.sizes === "One Size" ? [t("modal.onesize", locale.value)] : sizeGroups(item.sizes)).map((g) => (
+              {(item.sizes === "One Size" ? [t("modal.onesize", locale.value)] : cardSizeGroups(item.sku, item.sizes)).map((g) => (
                 <span key={g} class="product-card__sizes-line">{g}</span>
               ))}
             </span>
@@ -769,7 +773,9 @@ export const ProductCatalog = component$<{ class?: string }>(({ "class": cls }) 
       const i = CLOTHING_CATEGORIES.indexOf(c);
       return i === -1 ? CLOTHING_CATEGORIES.length : i;
     };
-    const ordered = [...clothing].sort((a, b) => catRank(a.category) - catRank(b.category));
+    // Synergy Group: the "All" grid keeps the original sg order (DB sort_order).
+    void catRank;
+    const ordered = [...clothing];
     // Display exception: the two Roots Fleeces (CAR-31 Men's, CAR-32 Women's) are
     // categorised as Jackets (so they filter under Jackets), but in the "All" grid
     // they're pulled out of the Jackets group and shown lower down, immediately

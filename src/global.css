@@ -17923,3 +17923,35 @@ html body .login-modal--split .login-card__brandmark {
 }
 html body .login-modal--split .login-card__title,
 html body .login-modal--split .login-portals { position: relative; z-index: 1; }
+
+/* ---- Header: the original sg slate-blue bar (portal lockup unchanged), with
+   the template's flush button cells in sg's darker slate, white glyphs. ---- */
+html body .site-header.site-header,
+html body .cart-drawer__site-header {
+  background: #7893a4 !important;
+  border-bottom-color: transparent !important;
+}
+html body .site-header.site-header .site-header__inner { background: transparent !important; }
+html body:not(#cm):not(#sg) .site-header .site-header__search-btn,
+html body:not(#cm):not(#sg) .site-header .site-header__search,
+html body:not(#cm):not(#sg) .site-header .cart-btn,
+html body:not(#cm):not(#sg) .site-header .cart-btn.cart-btn--active,
+html body:not(#cm):not(#sg) .site-header .logout-btn,
+html body:not(#cm):not(#sg) .site-header .hamburger-btn {
+  background: #39627c !important;
+  box-shadow: none !important;
+  color: #ffffff !important;
+}
+html body:not(#cm):not(#sg) .site-header .site-header__search-btn svg,
+html body:not(#cm):not(#sg) .site-header .cart-btn svg,
+html body:not(#cm):not(#sg) .site-header .logout-btn svg,
+html body:not(#cm):not(#sg) .site-header .hamburger-btn svg,
+html body:not(#cm):not(#sg) .site-header .site-header__search svg {
+  stroke: #ffffff !important;
+  color: #ffffff !important;
+}
+html body:not(#cm):not(#sg) .site-header .site-header__search-label,
+html body:not(#cm):not(#sg) .site-header .site-header__search-input,
+html body:not(#cm):not(#sg) .site-header .site-header__search-input::placeholder,
+html body:not(#cm):not(#sg) .site-header .cart-btn__label,
+html body:not(#cm):not(#sg) .site-header .logout-btn__label { color: #ffffff !important; }
