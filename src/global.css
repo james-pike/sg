@@ -17999,3 +17999,15 @@ html body:not(#cm):not(#sg) .site-header .logout-btn__label { color: #ffffff !im
   color: var(--ce-gray-900);
   white-space: nowrap;}
 .checkout-modal__split-amt--muted {font-weight: 600; color: var(--ce-gray-600);}
+
+/* Phones: no field photo on the login (as the original sg build) — the title /
+   picked logo, the portal tiles, then the password. */
+@media (max-width: 600px) {
+  html body .login-modal--split .login-modal__carousel { display: none !important; }
+}
+/* Phones: the header's button cells sit flush (square corners), as the template. */
+@media (max-width: 600px) {
+  html body:not(#cm):not(#sg) .site-header .site-header__search-btn,
+  html body:not(#cm):not(#sg) .site-header .cart-btn,
+  html body:not(#cm):not(#sg) .site-header .hamburger-btn { border-radius: 0 !important; }
+}
