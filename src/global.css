@@ -20047,3 +20047,9 @@ html body .login-modal--split .login-portal .login-portal__logo--portal3 { width
 @media (min-width: 1025px) {
   html body .site-footer .site-footer__inner > .site-footer__brand { display: none !important; }
 }
+
+/* Card titles stay hidden until their size has been fitted (product-catalog.tsx
+   sets data-fitted), so a long title never shows at full size and then shrinks
+   — on load or when switching category. Fallback: shown after 1.2s anyway. */
+.product-card .product-card__name:not([data-fitted]) { visibility: hidden; animation: pc-name-reveal 0s linear 1.2s forwards; }
+@keyframes pc-name-reveal { to { visibility: visible; } }
