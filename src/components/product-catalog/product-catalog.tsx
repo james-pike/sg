@@ -16,7 +16,8 @@ import { getLogoConfig } from "../../data/logo-placements";
 export { CLOTHING_CATEGORIES, CATEGORY_ICONS };
 
 // FIT (gender) sidebar facet — shown on the desktop sidebar for Carmichael.
-const SHOW_FIT_FACET = true;
+// Synergy Group sells unisex only, so there is no Fit filter.
+const SHOW_FIT_FACET = false;
 
 // Card colour preview: resolve a colour to the gallery image that depicts it,
 // using the same name→filename rule the PDP applies (see product-detail's
