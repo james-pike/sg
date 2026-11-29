@@ -20040,3 +20040,10 @@ html body .login-modal--split .login-portal .login-portal__logo--portal2 { width
 html body .login-modal--split .login-portal .login-portal__logo--portal4 { height: 97cqh !important; width: auto !important; }
 /* Wired (artwork 96% x 99%): artwork 80% wide. */
 html body .login-modal--split .login-portal .login-portal__logo--portal3 { width: 83cqw !important; height: auto !important; }
+
+/* Footer, desktop: the footer logo is hidden, but its empty slot still took a
+   place in the row and pushed the info line toward the middle. Without it the
+   info line sits in the left corner, Privacy Policy / Français on the right. */
+@media (min-width: 1025px) {
+  html body .site-footer .site-footer__inner > .site-footer__brand { display: none !important; }
+}
