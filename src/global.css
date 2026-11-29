@@ -20053,3 +20053,21 @@ html body .login-modal--split .login-portal .login-portal__logo--portal3 { width
    — on load or when switching category. Fallback: shown after 1.2s anyway. */
 .product-card .product-card__name:not([data-fitted]) { visibility: hidden; animation: pc-name-reveal 0s linear 1.2s forwards; }
 @keyframes pc-name-reveal { to { visibility: visible; } }
+
+/* Header controls in two alternating shades of the header blue (as Tamarack's
+   greens), so the search bar, My Cart and the log-out / menu button read as
+   separate pieces instead of one solid block: search + log-out / menu a step
+   lighter, My Cart the deeper base shade. Hover lightens each a little.
+   (Same selector weight as the rule that set them all to #39627c, but later.) */
+html body:not(#cm):not(#sg) .site-header .site-header__search,
+html body:not(#cm):not(#sg) .site-header .site-header__search-btn,
+html body:not(#cm):not(#sg) .site-header .logout-btn,
+html body:not(#cm):not(#sg) .site-header .hamburger-btn { background: #46728c !important; }
+html body:not(#cm):not(#sg) .site-header .cart-btn,
+html body:not(#cm):not(#sg) .site-header .cart-btn.cart-btn--active { background: #39627c !important; }
+@media (hover: hover) {
+  html body:not(#cm):not(#sg) .site-header .cart-btn:hover { background: #426d88 !important; }
+  html body:not(#cm):not(#sg) .site-header .logout-btn:hover,
+  html body:not(#cm):not(#sg) .site-header .hamburger-btn:hover,
+  html body:not(#cm):not(#sg) .site-header .site-header__search-btn:hover { background: #507d98 !important; }
+}
