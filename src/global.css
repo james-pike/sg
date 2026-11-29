@@ -20105,3 +20105,14 @@ html body .login-modal--split .login-modal__carousel::before { background-image:
   html body .login-modal--split .login-card__cover { container-type: inline-size; min-width: 0 !important; }
   html body .login-modal--split .login-card__title { font-size: min(45.9px, 10.2cqi) !important; }
 }
+/* Login gate, phones + tablets: the picked portal's logo, centred, each sized
+   by its visible artwork (the files carry different empty margins) so all four
+   read the same size: Airtech / Wired as before; Corflow and Powered larger. */
+@media (max-width: 1024px) {
+  html body .login-modal--split .login-card__sg-brand { justify-content: center !important; container-type: size; }
+  html body .login-modal--split .login-card__sg-brand .login-card__brandmark { max-width: none !important; max-height: none !important; }
+  html body .login-modal--split .login-card__sg-brand .login-card__brandmark--portal1 { width: min(86cqw, 337px) !important; height: auto !important; }
+  html body .login-modal--split .login-card__sg-brand .login-card__brandmark--portal3 { height: 62cqh !important; width: auto !important; max-width: 92cqw !important; }
+  html body .login-modal--split .login-card__sg-brand .login-card__brandmark--portal2 { height: 86cqh !important; width: auto !important; max-width: 96cqw !important; }
+  html body .login-modal--split .login-card__sg-brand .login-card__brandmark--portal4 { height: 100cqh !important; width: auto !important; }
+}
