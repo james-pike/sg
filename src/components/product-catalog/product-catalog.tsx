@@ -226,10 +226,15 @@ const CARD_TITLE_OVERRIDE: Record<string, string> = {
   "SG-11": "Surfer Full Zip Hoodie",
   "SG-13": "Heavy Duty Bomber Jacket",
   "SG-21": "Operate LS Twill Shirt",
+  "SG-5": "Firm Duck Insulated Coat", // Carhartt 106674 (product name: "Winter Jacket")
 };
 // Fuller card titles, shown on desktop only when they fit on one line at full
 // size (otherwise the shorter one above).
 const CARD_TITLE_LONG: Record<string, string> = {
+  "SG-4": "Moisture-Wicking Tech Polo", // Under Armour (brand chip)
+  "SG-6": "Everyday Soft Shell Jacket", // Coal Harbour J7603 (as MN2 / CM)
+  "SG-5": "Firm Duck Insulated Traditional Coat", // Carhartt 106674 Loose Fit Firm Duck Insulated Traditional Coat
+  "SG-14": "Structured Mesh Embroidered Cap", // Flexfit i8502 (as CM)
   "SG-1": "Ultra Cotton SS T-Shirt", // Gildan 2000 (Ultra Cotton)
   "SG-3": "Ultra Cotton LS T-Shirt", // Gildan 2400 (Ultra Cotton)
   "SG-16": "Advantage IL Short Sleeve Work Shirt",

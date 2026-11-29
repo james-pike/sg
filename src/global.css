@@ -19951,3 +19951,92 @@ html body .checkout-page .checkout-modal__pay .checkout-modal__pay-pickup {
   html body .checkout-page .checkout-modal__pay .checkout-modal__pay-header,
   html body .checkout-page .checkout-modal__pay .checkout-modal__split { max-width: 412px; }
 }
+
+/* =====================================================================
+   Login gate, desktop (as MN2): one flat panel — no frame round the box,
+   the photo runs flush to the edge, and the title, the 4 portal tiles and
+   the password form share one padded column (no recessed boxes).
+   ===================================================================== */
+@media (min-width: 1025px) {
+  html body .login-overlay { padding: 0 !important; background: #f0f0ee !important; }
+  html body .login-modal.login-modal--split {
+    padding: 0 !important; border: 4px solid #fff !important; border-radius: 0 !important;
+    box-shadow: none !important; width: 100% !important; max-width: none !important;
+    height: 100vh !important; max-height: none !important; gap: 0 !important;
+  }
+  html body .login-modal--split .login-modal__carousel {
+    border: 0 !important; border-radius: 0 !important; box-shadow: none !important; margin: 0 !important;
+  }
+  html body .login-modal--split .login-modal__carousel .login-modal__slide { border-radius: 0 !important; }
+  html body .login-modal--split .login-card {
+    padding: clamp(28px, 3.4vw, 64px) !important; justify-content: center !important; gap: clamp(18px, 2.2vh, 30px) !important;
+  }
+  html body .login-modal--split .login-card__cover {
+    background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+    padding: 0 !important; container-type: inline-size;
+  }
+  html body .login-modal--split .login-card__cover::before,
+  html body .login-modal--split .login-card__cover::after { display: none !important; }
+  /* Title scales with the column so it never runs past the edge. */
+  html body .login-modal--split .login-card__title { font-size: min(56px, 8.6cqi) !important; margin-left: 0 !important; margin-right: 0 !important; }
+  html body .login-modal--split .login-portals { margin-left: 0 !important; margin-right: 0 !important; width: 100% !important; }
+  html body .login-modal--split .login-modal__form {
+    background: none !important; box-shadow: none !important; border-radius: 0 !important; border: 0 !important;
+    padding: 0 !important; margin: 0 !important;
+  }
+  html body .login-modal--split .login-card__locale { top: 0 !important; right: 0 !important; }
+}
+/* Tablets + phones: the portal tiles line up with the password field (same
+   side padding as the form below them). */
+@media (max-width: 1024px) {
+  html body .login-modal--split .login-portals { box-sizing: border-box; }
+}
+@media (min-width: 1025px) {
+  /* Title + tiles and the form sit together as one centred group. */
+  html body .login-modal--split .login-card__cover,
+  html body .login-modal--split .login-modal__form { flex: 0 0 auto !important; height: auto !important; min-height: 0 !important; }
+  html body .login-modal--split .login-card__locale { position: absolute !important; top: clamp(16px, 2.2vw, 32px) !important; right: clamp(16px, 2.2vw, 32px) !important; }
+}
+@media (min-width: 1025px) {
+  /* FR / EN toggle in the panel's top-right corner (not the title block's). */
+  html body .login-modal--split .login-card__cover { position: static !important; }
+  html body .login-modal--split .login-card__cover .login-card__title,
+  html body .login-modal--split .login-card__cover .login-portals { position: relative; }
+  html body .login-modal--split .login-modal__form { margin-top: clamp(4px, 1vh, 14px) !important; }
+}
+
+/* =====================================================================
+   Login gate: the 4 portal tiles sized as TM's (the reference for a 4-way
+   login): always exactly as wide as the password field, a tight gap, and
+   compact tiles (a little taller than TM's text tiles, to fit the logos).
+   ===================================================================== */
+html body .login-modal--split .login-portals { column-gap: 10px !important; row-gap: 10px !important; }
+html body .login-modal--split .login-portal { border-radius: 6px !important; min-height: 0 !important; }
+@media (min-width: 1025px) {
+  html body .login-modal--split .login-portal { height: clamp(78px, 6.2vw, 104px) !important; }
+}
+@media (min-width: 601px) and (max-width: 1024px) {
+  html body .login-modal--split .login-portals { column-gap: 15px !important; row-gap: 15px !important; margin-left: -3px !important; margin-right: -3px !important; }
+  html body .login-modal--split .login-portal { height: 96px !important; }
+}
+@media (max-width: 600px) {
+  /* Title, tiles and form share one side inset (the form's). */
+  html body .login-modal--split .login-modal__form { padding-left: clamp(11px, 3vw, 23px) !important; padding-right: clamp(11px, 3vw, 23px) !important; }
+  html body .login-modal--split .login-portals,
+  html body .login-modal--split .login-card__title { margin-left: clamp(11px, 3vw, 23px) !important; margin-right: clamp(11px, 3vw, 23px) !important; width: auto !important; }
+  html body .login-modal--split .login-portal { height: clamp(76px, 22vw, 92px) !important; }
+}
+/* Logos sized by their visible artwork (the PNGs carry different transparent
+   margins), so each sits centred with clear space at any tile size: the wide
+   wordmarks fill ~80% of the tile width, Powered's stacked mark ~62% of its
+   height. Tiles are size containers (cqw / cqh = tile width / height). */
+html body .login-modal--split .login-portal { container-type: size; display: flex !important; align-items: center !important; justify-content: center !important; overflow: hidden; padding: 0 !important; }
+html body .login-modal--split .login-portal .login-portal__logo { transform: none !important; max-width: none !important; max-height: none !important; object-fit: contain; margin: 0 !important; flex: 0 0 auto; }
+/* Airtech (no margin in the file): artwork 80% wide. */
+html body .login-modal--split .login-portal .login-portal__logo--portal1 { width: 80cqw !important; height: auto !important; }
+/* Corflow (artwork 84% x 65% of the file): artwork 80% wide. */
+html body .login-modal--split .login-portal .login-portal__logo--portal2 { width: 95cqw !important; height: auto !important; }
+/* Powered (artwork 80% x 64%, stacked): artwork 62% of the tile height. */
+html body .login-modal--split .login-portal .login-portal__logo--portal4 { height: 97cqh !important; width: auto !important; }
+/* Wired (artwork 96% x 99%): artwork 80% wide. */
+html body .login-modal--split .login-portal .login-portal__logo--portal3 { width: 83cqw !important; height: auto !important; }
