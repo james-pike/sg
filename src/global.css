@@ -1,4 +1,4 @@
-/* ===== Carmichael Apparel Brand Theme ===== */
+/* ===== the base template Apparel Brand Theme ===== */
 :root {
   /* Accent blue = the header sign blue (was a brighter #2563eb). All blue accents
      — prices, links, active states, selected borders — track the header now. */
@@ -3504,9 +3504,9 @@ body:has(.nav-drawer-overlay) .site-header .hamburger-btn { pointer-events: auto
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes slideUp { from { opacity: 0; transform: translateY(24px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
-/* ═══ Split login — Carmichael green sign pane + single hero image ═════════════
+/* ═══ Split login — the base template green sign pane + single hero image ═════════════
    Sign-in on the LEFT third over the green iron-textured sign surface (the same
-   treatment as the header/hero bars); a single Carmichael hero photo fills the
+   treatment as the header/hero bars); a single the base template hero photo fills the
    RIGHT two-thirds. Framed in a white sign-edge ring at a 12:5 ratio on
    desktop/tablet; stacks (form over a short photo band) on mobile. */
 /* Desktop: lock the shape to 12:5 so the right image pane holds ~16:10
@@ -3529,11 +3529,11 @@ body:has(.nav-drawer-overlay) .site-header .hamburger-btn { pointer-events: auto
    further left, so shift it right to line up with where APPAREL begins. */
 /* Sits above the password field, on the green pane. */
 
-/* Submit — the Carmichael green button on the dark pane. */
+/* Submit — the the base template green button on the dark pane. */
 
 /* Language toggle pinned to the top of the login pane. */
 
-/* Right pane — a single static Carmichael hero image (no carousel). */
+/* Right pane — a single static the base template hero image (no carousel). */
 
 /* Mobile + tablet: stack the form over a shorter image band. Both get the same
    full-screen stacked login; the desktop side-by-side split is ≥1281px only.
@@ -3563,7 +3563,7 @@ body:has(.nav-drawer-overlay) .site-header .hamburger-btn { pointer-events: auto
      portals and fields line up with the wider logo. */
   /* Localization chip to the top-right of the whole card (over the image band),
      not above the logo. The image band above the form pane is 190px tall. Solid
-     Carmichael green (instead of the translucent white) so it reads clearly over
+     the base template green (instead of the translucent white) so it reads clearly over
      the photo. */
   /* APPAREL / VÊTEMENTS kicker scales with viewport width like the logo image,
      so it stops overflowing on narrow phones (capped at the desktop 1.5rem). */
@@ -4329,7 +4329,7 @@ body:has(.nav-drawer-overlay) .site-header .hamburger-btn { pointer-events: auto
 .locale-btn__full { display: inline; }
 
 /* Language toggle — coloured by the language it switches TO, using the Modern
-   Carmichael logo palette: brand blue when offering Français, the lighter brand
+   the base template logo palette: brand blue when offering Français, the lighter brand
    red when offering English. !important so the fill survives the white-header,
    hero-visible and responsive overrides (same approach as .cart-btn--active). */
 .locale-btn--to-fr {
@@ -5611,7 +5611,7 @@ body:has(.home-catalog) .site-header .cart-btn .cart-btn__label { color: #ffffff
 }
 
 /* ===== Branded action buttons =====
-   Both the Add-to-Cart and Order-Now CTAs carry the Carmichael
+   Both the Add-to-Cart and Order-Now CTAs carry the the base template
    mark mark in a white chip on the left, plus a fancier finish:
    a soft brand-coloured edge, a triangle-tinted glow on hover, and a
    gentle lift. The colour treatment differs (filled vs. ghost) so the
@@ -6636,7 +6636,7 @@ details[open] > .cart-drawer__checkout-title::after {
   overflow: hidden;
   color: #fff;
 }
-/* The Carmichael brandmark scales + fades in large, around/behind the check. */
+/* The the base template brandmark scales + fades in large, around/behind the check. */
 .order-confirm__brandmark {
   position: absolute;
   top: 50%;
@@ -6874,7 +6874,7 @@ details[open] > .cart-drawer__checkout-title::after {
      extra height. */
   .site-header .brand-cluster--small .brand-cluster__word { font-size: 1.24rem; }
   .site-header .brand-cluster__words { gap: 0; line-height: 0.92; }
-  /* Trim the font's leading above the first line (CARMICHAEL) and below the
+  /* Trim the font's leading above the first line (THE BASE TEMPLATE) and below the
      last (APPAREL) so the lockup hugs the header tightly. */
   .site-header .brand-cluster__words .brand-cluster__word:first-child { margin-top: -0.16em; }
   .site-header .brand-cluster__words .brand-cluster__word:last-child { margin-bottom: -0.16em; }
@@ -7846,7 +7846,7 @@ details[open] > .cart-drawer__checkout-title::after {
   .site-header__logo-text { height: 28px; }
   .site-header .brand-cluster--small .brand-cluster__word { font-size: 1.24rem; }
   .site-header .brand-cluster__words { gap: 0; line-height: 0.92; }
-  /* Trim the font's leading above CARMICHAEL and below APPAREL so the
+  /* Trim the font's leading above THE BASE TEMPLATE and below APPAREL so the
      lockup hugs the header tightly. */
   .site-header .brand-cluster__words .brand-cluster__word:first-child { margin-top: -0.16em; }
   .site-header .brand-cluster__words .brand-cluster__word:last-child { margin-bottom: -0.16em; }
@@ -8881,13 +8881,13 @@ details[open] > .cart-drawer__checkout-title::after {
   filter: blur(8px);
   /* Each line fades fully inside its 1/3 window of the brandmark's
      ~1.48s triangle cascade:
-       CARMICHAEL   0      → 0.45s  (1st third 0-0.49s)
+       THE BASE TEMPLATE   0      → 0.45s  (1st third 0-0.49s)
        APPAREL 0.49s → 0.94s  (2nd third 0.49-0.98s)
        APPAREL          per-letter, see .hero__title-letter:nth-child
                         rules below — last letter finishes at 1.48s. */
   animation: hero-word-reveal 0.45s cubic-bezier(0.45, 0.05, 0.55, 0.95) forwards;
 }
-/* CARMICHAEL — fade only (no translateY / blur bump). Starts at 0s so
+/* THE BASE TEMPLATE — fade only (no translateY / blur bump). Starts at 0s so
    the fade is already in progress when triangle 1 appears, and finishes
    inside the first 1/3 window. */
 .hero__upper .hero__text .hero__title-word:nth-child(1) {
@@ -8975,16 +8975,16 @@ details[open] > .cart-drawer__checkout-title::after {
   white-space: nowrap !important;
   display: block !important;
 }
-/* CARMICHAEL share one line. */
+/* THE BASE TEMPLATE share one line. */
 .hero__upper .hero__text .hero__title-word-part {
   display: inline !important;
   text-align: left !important;
 }
-/* All three title lines share CARMICHAEL's plain opacity fade (no
+/* All three title lines share THE BASE TEMPLATE's plain opacity fade (no
    translate, no blur, no per-letter cascade), with a tight stagger so the
    last line completes inside the brandmark triangle cascade above (which
    finishes at ~1.48s).
-     CARMICHAEL    0    → 0.45s
+     THE BASE TEMPLATE    0    → 0.45s
      APPAREL 0.35 → 0.80s
      APPAREL           0.70 → 1.15s
    Applies on every breakpoint — mobile, tablet, and desktop. */
@@ -8997,7 +8997,7 @@ details[open] > .cart-drawer__checkout-title::after {
    (so the per-letter cascade can drive the reveal). CSS animations sit
    *below* !important in the cascade, so we can't fade the parent — instead
    animate the letters themselves with one synchronised fade so APPAREL
-   reads as a single block (matching CARMICHAEL's style). */
+   reads as a single block (matching THE BASE TEMPLATE's style). */
 .hero__upper .hero__text .hero__title-letter {
   opacity: 0;
   transform: none;
@@ -9022,7 +9022,7 @@ details[open] > .cart-drawer__checkout-title::after {
     left: 5vw !important;
     transform: none !important;
     height: 100% !important;
-    /* Widened from 33.333vw so CARMICHAEL fits on a single line at
+    /* Widened from 33.333vw so THE BASE TEMPLATE fits on a single line at
        the original 4.1vw font size with breathing room. */
     width: 42vw !important;
     aspect-ratio: auto !important;
@@ -9061,12 +9061,12 @@ details[open] > .cart-drawer__checkout-title::after {
   /* Chained class to outspecificity the base
      `.hero__title-word.hero__title-word--sub { font-weight: 600 }` rule
      so APPAREL sits at 500 (matching APPAREL) rather than
-     the heavier 600 of CARMICHAEL. */
+     the heavier 600 of THE BASE TEMPLATE. */
   .hero__upper .hero__text .hero__title-word.hero__title-word--sub {
     font-size: min(4.6vw, 7.7vh) !important;
     font-weight: 500 !important;
   }
-  /* CARMICHAEL on a single line, scaled up to fill more of the
+  /* THE BASE TEMPLATE on a single line, scaled up to fill more of the
      widened desktop panel. */
   .hero__upper .hero__text .hero__title-word:nth-child(1) {
     font-size: min(4.6vw, 7.7vh) !important;
@@ -9206,7 +9206,7 @@ details[open] > .cart-drawer__checkout-title::after {
     margin-top: 0 !important;
     align-self: center !important;
   }
-  /* APPAREL + APPAREL match the CARMICHAEL size (8vw),
+  /* APPAREL + APPAREL match the THE BASE TEMPLATE size (8vw),
      same as the equal-size treatment on desktop and mobile. */
   .hero__upper .hero__text .hero__title-word {
     font-size: 8vw !important;
@@ -9214,7 +9214,7 @@ details[open] > .cart-drawer__checkout-title::after {
   .hero__upper .hero__text .hero__title-word--sub {
     font-size: 8vw !important;
   }
-  /* CARMICHAEL on a single line — sized to fill the tablet cluster
+  /* THE BASE TEMPLATE on a single line — sized to fill the tablet cluster
      width (95vw container) similarly to how mobile fills its width. */
   .hero__upper .hero__text .hero__title-word:nth-child(1) {
     font-size: 8vw !important;
@@ -9262,13 +9262,13 @@ details[open] > .cart-drawer__checkout-title::after {
   .hero__upper .hero__text .hero__title-word { font-size: 9.05vw !important; }
   .hero__upper .hero__text .hero__title-word--sub {
     font-size: 9.05vw !important;
-    /* APPAREL is 16 chars vs CARMICHAEL's 14, so it needs a
+    /* APPAREL is 16 chars vs THE BASE TEMPLATE's 14, so it needs a
        tighter letter-spacing to render at the same visual line length as
        the headline above. -0.18em compresses the longer line just enough
-       to line up with CARMICHAEL's right edge. */
+       to line up with THE BASE TEMPLATE's right edge. */
     letter-spacing: -0.18em !important;
   }
-  /* CARMICHAEL on a single line — sized to fill the cluster width
+  /* THE BASE TEMPLATE on a single line — sized to fill the cluster width
      with minimal horizontal padding while still avoiding clipping. */
   .hero__upper .hero__text .hero__title-word:nth-child(1) {
     font-size: 9.05vw !important;
@@ -9354,7 +9354,7 @@ details[open] > .cart-drawer__checkout-title::after {
 }
 .brand-cluster__word {
   font-size: 0.95rem;
-  /* CARMICHAEL reads heavier in the brand lockup. The --sub and
+  /* THE BASE TEMPLATE reads heavier in the brand lockup. The --sub and
      --muted variants below pull their own weight back down so they sit
      visually subordinate to the main word. */
   font-weight: 700;
@@ -9365,7 +9365,7 @@ details[open] > .cart-drawer__checkout-title::after {
 .brand-cluster__word--muted {
   opacity: 0.55;
   font-weight: 500;
-  /* APPAREL is lighter (500) than the bolder CARMICHAEL (700) so its
+  /* APPAREL is lighter (500) than the bolder THE BASE TEMPLATE (700) so its
      line-box carries more whitespace at the top — pull it up so the visual
      gap above APPAREL matches the gap above APPAREL. */
   margin-top: -2px;
@@ -9385,7 +9385,7 @@ details[open] > .cart-drawer__checkout-title::after {
 .site-footer .brand-cluster__word--sub { color: rgba(255,255,255,0.55); }
 .site-footer .brand-cluster__word--muted { color: rgba(255,255,255,0.55); opacity: 1; }
 /* Mobile header: condense APPAREL (more characters + wider tracking
-   than CARMICHAEL) so it's no wider than the line above it, freeing
+   than THE BASE TEMPLATE) so it's no wider than the line above it, freeing
    horizontal room for the search field when it expands. */
 @media (max-width: 600px) {
   .site-header .brand-cluster--small .brand-cluster__word--sub {
@@ -9447,8 +9447,8 @@ details[open] > .cart-drawer__checkout-title::after {
 }
 
 /* ============================================================
-   Blue brand theme — Carmichael header colour (var(--ce-green))
-   with the white "Carmichael" wordmark logo.
+   Blue brand theme — the base template header colour (var(--ce-green))
+   with the white "the base template" wordmark logo.
    Applies to every device header, the mobile menu drawer, and the
    login modal. Appended last so it wins over the stateful rules above.
    ============================================================ */
@@ -9457,14 +9457,14 @@ details[open] > .cart-drawer__checkout-title::after {
      ratio (÷1.618) → #3b6581, so the header sits a φ step below the tab bar just
      like the 64/40 height ratio between them. Both blues were lightened + softened
      a step (from #2b556f / #4689b3) so they read gentler against the pale page. */
-  /* Header/footer/bar colour — a silvery slate grey (was the carmichael blue var(--ce-green)),
+  /* Header/footer/bar colour — a silvery slate grey (was the the base template blue var(--ce-green)),
      kept dark enough that the white logo + labels stay legible. */
   --wt-orange: #dfe2e6;
   --wt-orange-dark: #c9cdd1;
   --wt-orange-hi: #dbeafe;
   /* Darker overlay box behind the logo + buttons on the mobile/tablet look:
      ~30% black over the bar → ~#14285f. */
-  /* The Carmichael "pressed sign" 30% black overlay — removed (transparent) so the
+  /* The the base template "pressed sign" 30% black overlay — removed (transparent) so the
      bars, boxes and buttons show their true base blue instead of a darkened,
      muddied version of it. */
   --wt-box: rgba(0,0,0,0);
@@ -9505,7 +9505,7 @@ details[open] > .cart-drawer__checkout-title::after {
 }
 
 /* ---- "APPAREL" clean uppercase label next to the script logo ----
-   Pairs a sans cap-label with the cursive "Carmichael" wordmark (echoing the
+   Pairs a sans cap-label with the cursive "the base template" wordmark (echoing the
    logo's own script + "TRANSFER LIMITED" caps pairing) rather than a
    second cursive. */
 .brand-apparel {
@@ -10275,9 +10275,9 @@ details[open] > .cart-drawer__checkout-title::after {
 /* ---- Login modal: white wordmark on an orange banner ---- */
 
 /* ============================================================
-   Hero cover — Carmichael wordmark logo + APPAREL, side-by-side in the same
+   Hero cover — the base template wordmark logo + APPAREL, side-by-side in the same
    format as the header lockup (APPAREL overlapping the wordmark's tail),
-   scaled up. Replaces the old Carmichael mark + text.
+   scaled up. Replaces the old the base template mark + text.
    ============================================================ */
 .hero__upper .hero__text.hero__text--brand {
   flex-direction: row !important;
@@ -10557,7 +10557,7 @@ details[open] > .cart-drawer__checkout-title::after {
   /* Solid blue header — no white sign-frame band below the bar. The header
      background is a light off-white "sign frame" and the blue __inner bar sat
      1px short of the header's bottom edge, so that 1px of off-white read as a
-     white border below the header. Fill the header with the carmichael blue, drop the
+     white border below the header. Fill the header with the the base template blue, drop the
      white ring cap (::before), and zero the inner's top/bottom margins so the
      blue bar reaches the header edges. */
   .site-header.site-header--white,
@@ -11883,24 +11883,24 @@ details[open] > .cart-drawer__checkout-title::after {
 }
 
 /* ============================================================
-   Add to Cart — Carmichael button, Carmichael palette
+   Add to Cart — the base template button, the base template palette
    ------------------------------------------------------------
-   Keeps the Carmichael button wholesale: the mark chip, the staggered
+   Keeps the the base template button wholesale: the mark chip, the staggered
    fade-in of the triangles, the square->diamond rotate, the travelling sheen,
    the cart->check crossfade. Only the COLOUR changes.
    Was: a var(--ce-green) -> #4689b3 gradient with the triangles staggering through a
    spread of reds, greens, blue and yellow — none of which appear anywhere
    else in this app.
    Now: the sign palette. The ramp is one warm family (cream -> orange ->
-   burnt brown) so the triangles read as the Carmichael orange catching light at
+   burnt brown) so the triangles read as the the base template orange catching light at
    different angles, rather than eight unrelated brand colours.
    The mark artwork itself is being replaced — these fills are per-polygon and
    will carry over to whatever shape lands, as long as it keeps 8 polygons.
    ============================================================ */
 :root {
-  /* The original Carmichael mark colours (match the add-to-cart SVG's
+  /* The original the base template mark colours (match the add-to-cart SVG's
      polygon fills, in nth-child order) — restored so the Add to Cart button's
-     triangles read as the Carmichael logo rather than the brand sign palette. */
+     triangles read as the the base template logo rather than the brand sign palette. */
   --wt-pin-1: #ffe2a6;
   --wt-pin-2: #ae1f2a;
   --wt-pin-3: #d43950;
@@ -13010,7 +13010,7 @@ body:has(.product-fullscreen) { overflow: hidden; }
 /* ============================================================
    Phones: no wordmark in the footer.
 
-   The header carries the same Carmichael + APPAREL lockup ~two thumb-scrolls up,
+   The header carries the same the base template + APPAREL lockup ~two thumb-scrolls up,
    and on a 430px viewport the footer's copy of it is the tallest thing in the
    bar for no informational gain. Drop the whole lockup rather than just the
    image — pulling only the logo would strand the "Apparel" word beside it —
@@ -13449,7 +13449,7 @@ body:has(.product-fullscreen) { overflow: hidden; }
    ============================================================ */
 
 /* ============================================================
-   Phones: nudge the Carmichael + APPAREL lockup left a few px to free space on the
+   Phones: nudge the the base template + APPAREL lockup left a few px to free space on the
    right of the header, and let the APPAREL wordmark grow taller — there's
    headroom in the bar. Placed last so it wins over the ≤600 / ≤767 lockup
    rules above.
@@ -13662,11 +13662,11 @@ body:has(.product-fullscreen) { overflow: hidden; }
 }
 
 /* ============================================================
-   Carmichael two-tone bars.
+   the base template two-tone bars.
    The header and all chrome bars (header, nav-drawer, login modal,
    cart drawer, footer) carry the deep brand blue set on --wt-orange
    in :root. Each PAGE's secondary bar — the category tab strip and
-   the product breadcrumb — takes Carmichael's lighter brand blue.
+   the product breadcrumb — takes the base template's lighter brand blue.
    The shared iron texture overlays whichever blue the bar scopes.
    ============================================================ */
 /* All five secondary bars take the milder/lighter blue (#73a1bf) — a softened,
@@ -13693,7 +13693,7 @@ body:has(.product-fullscreen) { overflow: hidden; }
 @media (min-width: 1000px) {
   /* Full-width login-style split hero: a solid steel-blue brand pane on the LEFT
      and the photo carousel on the RIGHT (the same layout as the login window),
-     sized to ~82vh like the carmichael.ca banner so the catalog peeks in just below. */
+     sized to ~82vh like the the base template.ca banner so the catalog peeks in just below. */
   .hero { height: 82vh !important; min-height: 480px !important; }
   .hero__upper {
     height: 100% !important;
@@ -13817,7 +13817,7 @@ body:has(.product-fullscreen) { overflow: hidden; }
 }
 
 /* ============================================================
-   Carmichael — mobile/tablet: the brand "sign" framed each bar in a greige
+   the base template — mobile/tablet: the brand "sign" framed each bar in a greige
    surround (--wt-frame) with a white edge strip. With the blue header + lighter
    blue tab bar, the surround should just read as a plain white page margin, not
    a greige/white sign frame. Whiten the surround variable (covers the header AND
@@ -13893,7 +13893,7 @@ body:has(.product-fullscreen) { overflow: hidden; }
 }
 
 /* ============================================================
-   Carmichael mobile header polish
+   the base template mobile header polish
    ============================================================ */
 @media (max-width: 999px) {
   /* Thin the white strip ABOVE the bar to match the ~2px seam below it. Keep the
@@ -13912,7 +13912,7 @@ body:has(.product-fullscreen) { overflow: hidden; }
 }
 
 /* ============================================================
-   Carmichael — unify the five secondary bars to ONE height, set at the
+   the base template — unify the five secondary bars to ONE height, set at the
    golden ratio with the header bar (64px ÷ 1.618 ≈ 40px). One variable drives
    the tab bar, PDP/privacy breadcrumb, menu-drawer header, cart PRODUCT/TOTAL
    strip and the checkout back bar — plus the content offsets under the fixed
@@ -13964,7 +13964,7 @@ body:has(.product-fullscreen) { overflow: hidden; }
   body .site-header .logout-btn svg { width: 22px !important; height: 22px !important; stroke: #fff !important; }
   .site-header .cart-btn,
   .site-header .site-header__search-btn { height: 100% !important; min-height: 0 !important; border-radius: 0 !important; }
-  /* My Cart button — Carmichael blue (var(--ce-green)) with white text, the site's
+  /* My Cart button — the base template blue (var(--ce-green)) with white text, the site's
      primary CTA colour. Uses the :has(.home-catalog) specificity so it beats the
      rule that dissolves the button to transparent on the catalog route. */
   body .site-header .site-header__search-btn,
@@ -14065,7 +14065,7 @@ body:has(.product-fullscreen) { overflow: hidden; }
 }
 
 /* ============================================================
-   Carmichael mobile — content x-padding + card info tint
+   the base template mobile — content x-padding + card info tint
    ============================================================ */
 @media (max-width: 999px) {
   /* Product card info strip (under the image): the neutral panel colour like the
@@ -14264,7 +14264,7 @@ body:has(.nav-drawer-overlay) .site-header__logo {
 body:has(.home-catalog) .site-header .cart-btn svg { stroke: #fff !important; }
 .site-header .cart-btn__label,
 body:has(.home-catalog) .site-header .cart-btn .cart-btn__label { color: #fff !important; }
-/* Cart button is Carmichael blue (carmichael CTA), so its icon + label stay white
+/* Cart button is the base template blue (the base template CTA), so its icon + label stay white
    for contrast — matches the white-icon rule above (logout/hamburger too). */
 .site-header .cart-btn svg,
 body:has(.home-catalog) .site-header .cart-btn svg { stroke: #ffffff !important; }
@@ -14712,10 +14712,10 @@ body .site-header__inner { border-top-left-radius: 0 !important; border-top-righ
   }
 }
 
-/* ═══ Desktop: carmichael theme finishing pass ═══════════════════════════════════════
+/* ═══ Desktop: the base template theme finishing pass ═══════════════════════════════════════
    (Placed last so it wins over the earlier per-state header/cart rules.) */
 @media (min-width: 1000px) {
-  /* My Cart — the Carmichael blue CTA (var(--ce-green)) with white icon + label. */
+  /* My Cart — the the base template blue CTA (var(--ce-green)) with white icon + label. */
   body .site-header .cart-btn,
   body:has(.home-catalog) .site-header .cart-btn,
   body .site-header--hero-visible .cart-btn,
@@ -14810,7 +14810,7 @@ body .site-header__inner { border-top-left-radius: 0 !important; border-top-righ
 .site-header .logout-btn svg { stroke: #2b2f34 !important; color: #2b2f34 !important; }
 /* The hamburger glyph reads dark on the light header bar, like logout. */
 .site-header .hamburger-btn svg { stroke: #2b2f34 !important; color: #2b2f34 !important; }
-/* Cart stays Carmichael blue (white text/icon set in its own rules). */
+/* Cart stays the base template blue (white text/icon set in its own rules). */
 /* Header bar: drop the heavy weathered dark edge shadows for a clean light bar. */
 .site-header__inner {
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.10) !important;
@@ -15063,7 +15063,7 @@ html { background: rgb(223, 226, 230) !important; }
     justify-content: center;
     padding: 2rem 1.5rem;
     text-align: center;
-    /* Pre-reference Carmichael green iron "sign" surface (matches the login pane / header),
+    /* Pre-reference the base template green iron "sign" surface (matches the login pane / header),
        instead of the reference dark steel-blue. */
     background:
       var(--wt-iron) left top / 1400px auto repeat,
@@ -15380,8 +15380,8 @@ body:has(.checkout-page) .site-footer { display: none; }
 }
 
 /* ===================================================================
-   Carmichael rebrand — brand-cluster shows the Carmichael lockup
-   (black text) in place of the Carmichael mark + wordmark,
+   the base template rebrand — brand-cluster shows the the base template lockup
+   (black text) in place of the the base template mark + wordmark,
    wherever .brand-cluster appears (header, footer, login left).
    =================================================================== */
 .brand-cluster__mark,
@@ -15390,18 +15390,18 @@ body:has(.checkout-page) .site-footer { display: none; }
   content: "";
   flex: 0 0 auto;
   align-self: center;
-  background: url("/carmichael-lockup-green.webp") no-repeat left center;
+  background: none no-repeat left center;
   background-size: contain;
   /* lockup aspect ≈ 2.81:1 */
   height: 46px;
   width: 129px;
 }
-/* Footer brand: the colourful swoosh emblem (carmichael-logo.png) stacked ABOVE
-   the wordmark (logo-carmichael1.png) — the same two assets the header uses, so
+/* Footer brand: the colourful swoosh emblem (the base template-logo.png) stacked ABOVE
+   the wordmark (logo-the base template1.png) — the same two assets the header uses, so
    the wordmark green matches the header exactly while the emblem returns above it
    (the old single lockup image rendered the wordmark in a lighter green). */
 .site-footer__brand.brand-cluster::before {
-  background-image: url("/carmichael-logo.png"), url("/logo-carmichael1.png");
+  background-image: none, none;
   background-repeat: no-repeat, no-repeat;
   /* Swoosh emblem sits at the top-right of the wordmark (matching the login
      lockup), nudged down toward it; wordmark flush bottom-left. */
@@ -15415,19 +15415,19 @@ body:has(.checkout-page) .site-footer { display: none; }
   transform: translateY(-10px);
 }
 /* Header logo: the HORIZONTAL lockup (swoosh emblem to the LEFT of the
-   "carmichael" wordmark) rather than the stacked version used in the footer/login.
-   Both header + footer use the GREEN-wordmark variant (carmichael green text). */
+   "the base template" wordmark) rather than the stacked version used in the footer/login.
+   Both header + footer use the GREEN-wordmark variant (the base template green text). */
 .brand-cluster--small::before {
-  background-image: url("/carmichael-lockup-horizontal-green.webp");
+  background-image: none;
   height: 30px;
   width: 157px;
 }
 /* Login left sits on a dark green pane — use the WHITE-wordmark stacked lockup
-   (coloured swoosh + white "carmichael") so the wordmark reads, and size it up
+   (coloured swoosh + white "the base template") so the wordmark reads, and size it up
    to anchor the big APPAREL block below it. */
 
 /* ============================================================
-   Carmichael feature CSS (kept from cm)
+   the base template feature CSS (kept from cm)
    ============================================================ */
 
 /* Invisible padding around the swatch: a wider hit target so the smaller dot is
@@ -15446,7 +15446,7 @@ body:has(.checkout-page) .site-footer { display: none; }
 }
 
 
-/* Bottom accent: solid Carmichael green (replaces the Carmichael colour bar). */
+/* Bottom accent: solid the base template green (replaces the the base template colour bar). */
 .site-footer::after {
   content: "";
   position: absolute;
@@ -15471,7 +15471,7 @@ body:has(.checkout-page) .site-footer { display: none; }
   border-radius: var(--radius-sm);
 }
 
-/* Live logo-overlay slide: a blank garment image with the Carmichael logo composited at
+/* Live logo-overlay slide: a blank garment image with the the base template logo composited at
    runtime (see LogoSlide). The base image keeps the same contain + multiply
    treatment as a normal slide; the logo sits on top with normal blending. */
 .logo-slide {
@@ -15624,7 +15624,7 @@ body:has(.checkout-page) .site-footer { display: none; }
     color: #2b2f34 !important;
   }
   /* Per-button tones (light header): search + log-out are faint neutral cells,
-     the cart is the solid Carmichael green CTA — the same language as the
+     the cart is the solid the base template green CTA — the same language as the
      desktop header (grey search field, green My Cart, neutral log-out). */
   body .site-header .site-header__search-btn,
   body:has(.home-catalog) .site-header .site-header__search-btn,
@@ -15913,8 +15913,8 @@ body:has(.checkout-page) .site-footer { display: none; }
 }
 
 /* ============================================================
-   Carmichael — light-header overrides for the TM mobile/tablet structure.
-   TM's header bar is green with white icons; Carmichael's is the light
+   the base template — light-header overrides for the TM mobile/tablet structure.
+   TM's header bar is green with white icons; the base template's is the light
    silver bar, so the header glyphs read dark (#2b2f34) on it.
    ============================================================ */
 @media (max-width: 600px) {
@@ -15959,8 +15959,8 @@ body:has(.checkout-page) .site-footer { display: none; }
 }
 
 /* ============================================================
-   Login gate — Carmichael lockup.
-   The white stacked lockup (swoosh above a white "carmichael") with a
+   Login gate — the base template lockup.
+   The white stacked lockup (swoosh above a white "the base template") with a
    Montserrat APPAREL beneath, left-aligned to the wordmark — CM's own
    login treatment, sized to carry the same weight as TM's wordmark.
    ============================================================ */
@@ -15969,7 +15969,7 @@ body:has(.checkout-page) .site-footer { display: none; }
 }
 
 /* Structural bits from TM's header/footer theme block (the colour parts of that
-   block are Carmichael-only and stay out). */
+   block are the base template-only and stay out). */
 .site-footer { margin-bottom: 1.25rem; position: relative; }
 .home-catalog__catnav-title { padding-bottom: 0.32rem !important; margin-bottom: 0.05rem; }
 
@@ -15982,7 +15982,7 @@ body:has(.checkout-page) .site-footer { display: none; }
 }
 
 /* ============================================================
-   Login screen — production Carmichael (split login card, lockup,
+   Login screen — production the base template (split login card, lockup,
    Proudly Canadian badge, hero carousel). Restored verbatim from cm master;
    every TM login rule was removed above so the two don't mix.
    ============================================================ */
@@ -16090,7 +16090,7 @@ body:has(.checkout-page) .site-footer { display: none; }
   flex: 1 1 66%;
   position: relative;
   overflow: hidden;
-  /* Carmichael-green backdrop — shows through the cut-out car slide, and sits
+  /* the base template-green backdrop — shows through the cut-out car slide, and sits
      behind the (opaque) van photo. */
   background: radial-gradient(circle at 50% 42%, #0e5a34 0%, #073d24 55%, #042a18 100%);
   cursor: default;   /* clickable to advance, but keep the normal cursor */
@@ -16255,7 +16255,7 @@ body:has(.checkout-page) .site-footer { display: none; }
   text-align: left;
   gap: 0.85rem;
   /* Match the lockup width and centre the whole block, so its left edge lines up
-     with the centred "carmichael" logotext above — APPAREL reads left-aligned to
+     with the centred "the base template" logotext above — APPAREL reads left-aligned to
      the logo rather than centred in the pane. */
   width: clamp(281px, 29.5vw, 421px);
   max-width: 100%;
@@ -16268,7 +16268,7 @@ body:has(.checkout-page) .site-footer { display: none; }
   font-size: clamp(1.69rem, 3.49vw, 2.93rem);
   line-height: 0.95;
   letter-spacing: 0.1em;
-  text-indent: 0; /* flush left — aligns with the "carmichael" logotext above */
+  text-indent: 0; /* flush left — aligns with the "the base template" logotext above */
   /* Muted grey to match the "Apparel" label in the production master header
      (var(--ce-gray-400)) rather than solid white. */
   color: #a8a8a1;
@@ -16530,7 +16530,7 @@ body:has(.checkout-page) .site-footer { display: none; }
   .login-modal--split .login-card__apparel,
   .login-modal--split .login-card__slogan {
     /* Track the lockup's left whitespace (0.13 of its width) in the SAME cqw unit
-       as the lockup above, so APPAREL stays locked under "carmichael" at every
+       as the lockup above, so APPAREL stays locked under "the base template" at every
        width instead of drifting once the old vw clamp capped. */
     margin-left: calc(72cqw * 0.129);
   }
@@ -16579,7 +16579,7 @@ body:has(.checkout-page) .site-footer { display: none; }
   letter-spacing: 0.01em;
 }
 .login-card__brand.brand-cluster::before {
-  background-image: url("/carmichael-lockup-white.webp");
+  background-image: none;
   /* left (not center) so the wordmark hugs the box's left edge and lines up with
      APPAREL/slogan when the lockup is left-aligned. */
   background-position: left center;
@@ -16827,7 +16827,7 @@ body:has(.checkout-page) .site-footer { display: none; }
     height: auto;
     min-height: 0;
   }
-  /* Tall crop: keep the Carmichael branding on the van's side in view. */
+  /* Tall crop: keep the the base template branding on the van's side in view. */
   .login-modal--split .login-modal__slide--wide { object-position: 30% 70%; }
   .login-modal--split .login-modal__form { grid-column: 1; grid-row: 2; padding-inline: 1rem; }
 }
@@ -17011,7 +17011,7 @@ body:has(.checkout-page) .site-footer { display: none; }
 
 /* Phones: the lockup, APPAREL and the plaque all size from one width (--lw),
    a share of the screen width, so they scale together, APPAREL stays locked
-   under "carmichael", and the panel shows less of the photo above the logo so
+   under "the base template", and the panel shows less of the photo above the logo so
    the lockup sits around the top third of the screen. */
 @media (max-width: 600px) {
   .login-modal__stack {
@@ -17235,7 +17235,7 @@ body:has(.checkout-page) .site-footer { display: none; }
 }
 
 /* Phones: APPAREL a touch larger with tighter tracking; left edge stays
-   locked under the "c" of carmichael. */
+   locked under the "c" of the base template. */
 @media (max-width: 600px) {
   .login-modal--split .login-card__apparel {
     font-size: calc(var(--lw) * 0.108);
@@ -17301,7 +17301,7 @@ body:has(.checkout-page) .site-footer { display: none; }
 
 /* Desktop: the lockup (::before, 72cqw wide) is centred in the brand's content
    box, so APPAREL and the plaque are positioned from that same centred left
-   edge — they stay locked under the "c" of carmichael at every window width. */
+   edge — they stay locked under the "c" of the base template at every window width. */
 @media (min-width: 1025px) {
   .login-modal--split .login-card__tagline {
     padding-left: calc(4cqw + 8px);
@@ -17608,8 +17608,8 @@ html body:not(#cm) .product-card__name { opacity: 1 !important; transition: none
 
 /* ==========================================================================
    Synergy Group — brand layer.
-   Everything above this block is the Carmichael suite, unchanged. This block
-   sets the sg palette, drops the suite's painted Carmichael lockup, and carries
+   Everything above this block is the the base template suite, unchanged. This block
+   sets the sg palette, drops the suite's painted the base template lockup, and carries
    the original sg build's per-portal header / footer / login logo rules
    verbatim (those logos are already tuned per portal).
    ========================================================================== */
@@ -17619,7 +17619,7 @@ html body:not(#cm) .product-card__name { opacity: 1 !important; transition: none
   --ce-green-light: #92a8b5;
   --ce-gold: #4d6f83;
 }
-/* The suite paints its Carmichael lockup into .brand-cluster::before — sg uses
+/* The suite paints its the base template lockup into .brand-cluster::before — sg uses
    real <img> logos instead. */
 html body .brand-cluster::before { content: none !important; display: none !important; }
 
@@ -17820,7 +17820,7 @@ html body .brand-cluster::before { content: none !important; display: none !impo
 .site-footer .brand-cluster--lockup .brand-cluster__mark--lockup[src*="wired-logo"] {transform: scale(1.15);}
 .site-footer .brand-cluster--lockup .brand-cluster__mark--lockup[src*="powered-reversed"] {transform: scale(2.4);}
 
-/* ---- Login gate: the original sg slate-navy instead of the Carmichael green;
+/* ---- Login gate: the original sg slate-navy instead of the the base template green;
    the sg blue LOGIN button (disabled until a portal is picked). ---- */
 html body .login-modal.login-modal--split,
 html body .login-overlay .login-modal.login-modal--split {
@@ -20054,7 +20054,7 @@ html body .login-modal--split .login-portal .login-portal__logo--portal3 { width
 .product-card .product-card__name:not([data-fitted]) { visibility: hidden; animation: pc-name-reveal 0s linear 1.2s forwards; }
 @keyframes pc-name-reveal { to { visibility: visible; } }
 
-/* Header controls in two alternating shades of the header blue (as Tamarack's
+/* Header controls in two alternating shades of the header blue (as a sister site's
    greens), so the search bar, My Cart and the log-out / menu button read as
    separate pieces instead of one solid block: search + log-out / menu a step
    lighter, My Cart the deeper base shade. Hover lightens each a little.

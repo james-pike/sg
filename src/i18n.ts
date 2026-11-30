@@ -42,7 +42,6 @@ const translations = {
   // Login modal
   "login.title": { en: "Employee Login", fr: "Connexion employé" },
   "login.subtitle": { en: "Login to access apparel", fr: "Connectez-vous à la boutique" },
-  "login.heritage": { en: "R. Carmichael & Co. Ltd. — Original service vehicle, c. 1922", fr: "R. Carmichael & Co. Ltd. — Véhicule de service d'origine, v. 1922" },
   "login.username": { en: "Username", fr: "Nom d'utilisateur" },
   "login.username.placeholder": { en: "Enter username", fr: "Entrez le nom d'utilisateur" },
   "login.portal": { en: "Login", fr: "Connexion" },

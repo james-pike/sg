@@ -15,7 +15,7 @@ import { getLogoConfig } from "../../data/logo-placements";
 // any consumer that still imports them from the catalog.
 export { CLOTHING_CATEGORIES, CATEGORY_ICONS };
 
-// FIT (gender) sidebar facet — shown on the desktop sidebar for Carmichael.
+// FIT (gender) sidebar facet — shown on the desktop sidebar for the base template.
 // Synergy Group sells unisex only, so there is no Fit filter.
 const SHOW_FIT_FACET = false;
 
@@ -80,7 +80,7 @@ export function swatchOrder(colors: readonly string[]): string[] {
     .map(([c]) => c);
 }
 
-// Per-login lineups (Electrical / Safety). Carmichael has a single catalog —
+// Per-login lineups (Electrical / Safety). the base template has a single catalog —
 // every login sees the full shop — so these lists are empty. Add SKU codes here
 // if a restricted lineup is ever needed; order is preserved in the grid.
 export const ELECTRICAL_SKUS: string[] = [];
@@ -182,7 +182,7 @@ const BRAND_LIST = [
   // ...then non-clothing brands (bags, golf, towels, tech, headwear), Cap America last.
   "2 Buds", "Nexgen", "Nomad", "Srixon", "Vice Golf", "Tranzip", "Cap America",
 ];
-// Carmichael brand overrides (garmentBrand from the SKU-manager data) for
+// the base template brand overrides (garmentBrand from the SKU-manager data) for
 // products whose brand isn't in the display name. Everything else is matched by
 // name against BRAND_LIST (e.g. Coal Harbour, Roots, Viking, Gildan, Harriton,
 // Atlas, Srixon, Wilson, Nomad, Survivor all carry the brand in the name).

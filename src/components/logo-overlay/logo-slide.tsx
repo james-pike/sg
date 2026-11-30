@@ -17,7 +17,7 @@ interface LogoSlideProps {
 }
 
 /**
- * One carousel slide that renders a blank garment image with the Carmichael logo
+ * One carousel slide that renders a blank garment image with the the base template logo
  * composited LIVE, instead of a pre-baked image.
  *
  * Both the garment and the logo are drawn as CSS background-images on <div>s,

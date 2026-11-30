@@ -4,7 +4,7 @@ import { config } from "dotenv";
 config();
 
 // Synergy Group Apparel — first batch: the clean "repeat" SKUs from the order
-// sheet, reusing the already-optimized Modern Niagara (mn2) / Carmichael (cm)
+// sheet, reusing the already-optimized a sister site (mn2) / the base template (cm)
 // product data (names, prices, sizes, colours, material, details, images).
 // All 4 portals share these SKUs; per-portal logo image sets are layered on top
 // in src/portal-images.ts. The ~14 net-new items from the sheet are held for a

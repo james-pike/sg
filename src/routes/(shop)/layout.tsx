@@ -22,10 +22,9 @@ export default component$(() => {
       onClick$={(e, el) => {
         // On a product page, clicking the outermost page margin (the greige
         // gutter around the whole route) returns to the catalog. Only fires when
-        // this wrapper itself is the click target — never its content. The
-        // public /toque showcase is standalone and never bounces out.
+        // this wrapper itself is the click target — never its content.
         const path = loc.url.pathname.replace(/\/+$/, "");
-        if (path === "" || path === "/toque") return;
+        if (path === "") return;
         if (e.target === el) nav("/");
       }}
     >

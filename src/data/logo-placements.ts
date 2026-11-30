@@ -1,5 +1,5 @@
 /**
- * Runtime logo placement config for products whose Carmichael logo is positioned LIVE on
+ * Runtime logo placement config for products whose the base template logo is positioned LIVE on
  * the PDP (blank garment base image + a CSS-positioned logo overlay) instead of
  * being pre-baked into the static webp. Lets a customer pick the logo POSITION
  * and STYLE without loading a new image — the overlay just moves / re-tints.
@@ -37,10 +37,10 @@ export interface LogoColorDef {
   slug: string;
   /** Per-colour tone-on-tone logo (transparent PNG). */
   toneLogo: string;
-  /** Default full Carmichael logo for this colour: dark (bold) on light garments,
+  /** Default full the base template logo for this colour: dark (bold) on light garments,
    *  white (invert) on dark garments — same rule the bake used. */
   defaultLogo: string;
-  /** Blank base image per view (no Carmichael logo baked in), with its intrinsic
+  /** Blank base image per view (no the base template logo baked in), with its intrinsic
    *  aspect ratio (width/height) so the overlay can reproduce the
    *  object-contain letterbox without waiting for the image to load. */
   views: Record<LogoViewKey, { src: string; ar: number }>;

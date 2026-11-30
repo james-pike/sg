@@ -26,7 +26,7 @@ export default component$(() => {
         <meta charset="utf-8" />
         <meta name="theme-color" content="#ffffff" />
         <meta name="google" content="notranslate" />
-        {/* Carmichael mark. Explicit tags — without them the browser silently falls
+        {/* the base template mark. Explicit tags — without them the browser silently falls
             back to /favicon.ico, which used to be an older inherited icon. */}
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />

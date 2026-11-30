@@ -516,9 +516,8 @@ export default component$(() => {
   // of auth, so exempt them from the login gate.
   // (Only the Stripe return pages: the cart / checkout page itself needs a login.)
   const isPaymentReturn = useComputed$(() => /^\/checkout\/(success|cancelled)\b/.test(loc.url.pathname));
-  // Public routes that bypass the login overlay — direct, shareable product
-  // links that must render for logged-out visitors (e.g. /toque → CAR-43).
-  const isPublicRoute = useComputed$(() => loc.url.pathname.replace(/\/+$/, "") === "/toque");
+  // Public routes that bypass the login overlay: none on Synergy Group.
+  const isPublicRoute = useComputed$(() => false);
   // True only on the cart page (/cart and /checkout: cart + checkout). The cart drawer stays mounted
   // (cartOpen) but is hidden here, so its overlay keeps covering the page
   // during the cart → checkout nav — no flash of the PDP underneath.
@@ -649,7 +648,7 @@ export default component$(() => {
   const taxAmount = useComputed$(() => taxRate.value === undefined ? undefined : subtotal.value * taxRate.value);
   const orderTotal = useComputed$(() => subtotal.value + (taxAmount.value ?? 0));
   // Whether the order can be placed — every required field filled, including a
-  // PO number (Carmichael is purchase-order only). Drives the greyed-out state
+  // PO number (the base template is purchase-order only). Drives the greyed-out state
   // of the place-order button. Detailed email/phone FORMAT checks stay on
   // submit so the button un-greys once the fields are simply filled in.
   const canPlaceOrder = useComputed$(() => {

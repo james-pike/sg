@@ -24,7 +24,7 @@ export const CATEGORY_ICONS: Record<string, string> = {
   "Pants": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12l1 20h-5l-2-11-2 11H5L6 2z"/><path d="M6 2h12"/></svg>',
   "Headwear": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h16"/><path d="M4 18a8 8 0 0116 0"/><path d="M2 18h20"/></svg>',
 };
-// Carmichael category aliases: the data uses "T-Shirts"/"Swag" where the shared
+// the base template category aliases: the data uses "T-Shirts"/"Swag" where the shared
 // icon set keys on "Shirts"/"SWAG".
 CATEGORY_ICONS["T-Shirts"] = CATEGORY_ICONS["Shirts"];
 // Accessories (data value "Swag") — a shopping-bag icon rather than the gift box.
