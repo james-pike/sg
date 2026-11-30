@@ -128,7 +128,11 @@ export const onPost: RequestHandler = async ({ request, env, json }) => {
         companyName: m.company_name || "",
       },
     };
-    await sendConfirmationEmail({ apiKey, from: fromAddress, staffAddresses }, emailData);
+    // Self-test order (PO "TEST-SELF", override with TEST_SELF_PO): the
+    // confirmation goes to the customer only — no staff copy.
+    const testSelfPo = (env.get("TEST_SELF_PO") || env.get("VITE_TEST_SELF_PO") || "TEST-SELF").trim().toUpperCase();
+    const selfOnly = !!testSelfPo && String(m.po || "").trim().toUpperCase() === testSelfPo;
+    await sendConfirmationEmail({ apiKey, from: fromAddress, staffAddresses: selfOnly ? [] : staffAddresses }, emailData);
   }
 
   if (!dbWriteOk) {

@@ -342,6 +342,11 @@ export const useSubmitOrder = routeAction$(
     const staffAddresses = (env.get("ORDER_NOTIFY_TO") || env.get("VITE_ORDER_NOTIFY_TO") || "info@synergygroupapparel.ca")
       .split(",").map((a) => a.trim()).filter(Boolean);
 
+    // Self-test order ("TEST-SELF", override with TEST_SELF_PO): the confirmation
+    // goes to the customer only — no staff copy.
+    const testSelfPo = (env.get("TEST_SELF_PO") || env.get("VITE_TEST_SELF_PO") || "TEST-SELF").trim().toUpperCase();
+    const selfOnly = !!testSelfPo && (employee.po || "").trim().toUpperCase() === testSelfPo;
+
     // Absolute origin for the email logo (hosted raster, since email can't
     // render the header's inline SVG). Prefer SITE_URL, fall back to request.
     const emailLogoUrl = (() => {
@@ -385,7 +390,7 @@ export const useSubmitOrder = routeAction$(
       });
       // Payment (simulated) succeeded — NOW the order earns its SG number.
       orderNumber = await assignSynergyOrderNumber(db, orderId as any);
-      if (apiKey) await sendConfirmationEmail({ apiKey, from: fromAddress, staffAddresses }, buildEmailData());
+      if (apiKey) await sendConfirmationEmail({ apiKey, from: fromAddress, staffAddresses: selfOnly ? [] : staffAddresses }, buildEmailData());
       console.warn(`[DEV] Simulated card payment for order ${orderNumber} — no Stripe key set.`);
       return { redirectUrl: `${siteUrl}/checkout/success/?test=1&order=${encodeURIComponent(orderNumber)}`, orderNumber };
     }
