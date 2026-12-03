@@ -52,12 +52,21 @@ export const onPost: RequestHandler = async ({ request, env, json }) => {
 
   // Idempotency: if this order is already paid, ack and stop (Stripe retries).
   const existing = await db.execute({
-    sql: "SELECT status, items FROM orders WHERE id = ?",
+    sql: "SELECT status, items, vendor FROM orders WHERE id = ?",
     args: [orderId as any],
   });
   const row = existing.rows[0] as any;
   if (!row) {
     json(200, { received: true, note: "order not found" });
+    return;
+  }
+  // Several sites share this Stripe account AND this orders table, and Stripe
+  // sends every checkout.session.completed event to every webhook endpoint on
+  // the account. Only finalize Synergy Group orders; acknowledge anything else (200, so
+  // Stripe doesn't retry) and leave it for the site that owns it.
+  const orderVendor = String(row.vendor || "");
+  if (!(orderVendor === "synergygroup")) {
+    json(200, { received: true, note: "not this site's order", vendor: orderVendor });
     return;
   }
   if (String(row.status) === "paid") {
